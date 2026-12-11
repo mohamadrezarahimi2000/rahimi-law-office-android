@@ -1,5 +1,7 @@
 import React,{useMemo,useState} from "react";
-import {View,Text,TextInput,TouchableOpacity,ScrollView,Alert} from "react-native";\nimport * as Print from "expo-print";\nimport * as Sharing from "expo-sharing";
+import {View,Text,TextInput,TouchableOpacity,ScrollView,Alert} from "react-native";
+import * as Print from "expo-print";
+import * as Sharing from "expo-sharing";
 const navy="#14243A",gold="#B99A61",line="#E4E9EF",muted="#718096";
 const tabs=["خلاصه","قراردادها","دریافتی‌ها","هزینه‌ها","چک‌ها"];
 const digits=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
