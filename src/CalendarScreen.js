@@ -69,15 +69,15 @@ export default function CalendarScreen({events=[],setEvents,cases=[]}){
  const remove=e=>Alert.alert("حذف رویداد",`رویداد «${e.title}» حذف شود؟`,[{text:"انصراف",style:"cancel"},{text:"حذف",style:"destructive",onPress:()=>setEvents(events.filter(x=>x.id!==e.id))}]);
  const status=e=>Alert.alert("وضعیت رویداد", "وضعیت جدید را انتخاب کنید.",STATUSES.map(v=>({text:v,onPress:()=>setEvents(events.map(x=>x.id===e.id?{...x,status:v}:x))})).concat([{text:"انصراف",style:"cancel"}]));
  const exportICS=async()=>{
-  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}/,"")+"Z";
-  const esc=s=>String(s||"").replace(/\\\\/g,"\\\\\\\\").replace(/\\r?\\n/g,"\\\\n").replace(/,/g,"\\\\,").replace(/;/g,"\\\\;");
+  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")+"Z";
+  const esc=s=>String(s||"").replaceAll("\\","\\\\").replaceAll("\r\n","\\n").replaceAll("\n","\\n").replaceAll(",","\\,").replaceAll(";","\\;");
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//RAHIMI LAW OFFICE//FA","CALSCALE:GREGORIAN"];
-  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT",`UID:${e.id}@rahimivakil1.ir`,`DTSTART:${stamp(e.startAt)}`,`DTEND:${stamp(e.endAt)}`,`SUMMARY:${esc(e.title)}`,`DESCRIPTION:${esc(e.notes)}`,`LOCATION:${esc(e.address||e.place)}`,"END:VEVENT"));
+  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT",\`UID:\${e.id}@rahimivakil1.ir\`,\`DTSTART:\${stamp(e.startAt)}\`,\`DTEND:\${stamp(e.endAt)}\`,\`SUMMARY:\${esc(e.title)}\`,\`DESCRIPTION:\${esc(e.notes)}\`,\`LOCATION:\${esc(e.address||e.place)}\`,"END:VEVENT"));
   lines.push("END:VCALENDAR");
   try{
    if(!FileSystem.cacheDirectory||!(await Sharing.isAvailableAsync()))throw new Error("اشتراک‌گذاری فایل در این دستگاه در دسترس نیست.");
    const uri=FileSystem.cacheDirectory+"rahimi-calendar.ics";
-   await FileSystem.writeAsStringAsync(uri,lines.join("\\r\\n"),{encoding:FileSystem.EncodingType.UTF8});
+   await FileSystem.writeAsStringAsync(uri,lines.join("\r\n"),{encoding:FileSystem.EncodingType.UTF8});
    await Sharing.shareAsync(uri,{mimeType:"text/calendar",dialogTitle:"خروجی تقویم"});
   }catch(e){Alert.alert("خروجی تقویم",e.message||"ساخت فایل ICS انجام نشد.");}
  };
