@@ -72,7 +72,7 @@ export default function CalendarScreen({events=[],setEvents,cases=[]}){
   const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")+"Z";
   const esc=s=>String(s||"").replaceAll("\\","\\\\").replaceAll("\r\n","\\n").replaceAll("\n","\\n").replaceAll(",","\\,").replaceAll(";","\\;");
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//RAHIMI LAW OFFICE//FA","CALSCALE:GREGORIAN"];
-  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT",\`UID:\${e.id}@rahimivakil1.ir\`,\`DTSTART:\${stamp(e.startAt)}\`,\`DTEND:\${stamp(e.endAt)}\`,\`SUMMARY:\${esc(e.title)}\`,\`DESCRIPTION:\${esc(e.notes)}\`,\`LOCATION:\${esc(e.address||e.place)}\`,"END:VEVENT"));
+  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT","UID:"+e.id+"@rahimivakil1.ir","DTSTART:"+stamp(e.startAt),"DTEND:"+stamp(e.endAt),"SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.notes),"LOCATION:"+esc(e.address||e.place),"END:VEVENT"));
   lines.push("END:VCALENDAR");
   try{
    if(!FileSystem.cacheDirectory||!(await Sharing.isAvailableAsync()))throw new Error("اشتراک‌گذاری فایل در این دستگاه در دسترس نیست.");
