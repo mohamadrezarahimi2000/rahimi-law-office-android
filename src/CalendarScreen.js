@@ -69,7 +69,7 @@ export default function CalendarScreen({events=[],setEvents,cases=[]}){
  const remove=e=>Alert.alert("حذف رویداد",`رویداد «${e.title}» حذف شود؟`,[{text:"انصراف",style:"cancel"},{text:"حذف",style:"destructive",onPress:()=>setEvents(events.filter(x=>x.id!==e.id))}]);
  const status=e=>Alert.alert("وضعیت رویداد", "وضعیت جدید را انتخاب کنید.",STATUSES.map(v=>({text:v,onPress:()=>setEvents(events.map(x=>x.id===e.id?{...x,status:v}:x))})).concat([{text:"انصراف",style:"cancel"}]));
  const exportICS=async()=>{
-  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"")+"Z";
+  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
   const esc=s=>String(s||"").replaceAll("\\","\\\\").replaceAll("\r\n","\\n").replaceAll("\n","\\n").replaceAll(",","\\,").replaceAll(";","\\;");
   const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//RAHIMI LAW OFFICE//FA","CALSCALE:GREGORIAN"];
   dateEvents.forEach(e=>lines.push("BEGIN:VEVENT","UID:"+e.id+"@rahimivakil1.ir","DTSTART:"+stamp(e.startAt),"DTEND:"+stamp(e.endAt),"SUMMARY:"+esc(e.title),"DESCRIPTION:"+esc(e.notes),"LOCATION:"+esc(e.address||e.place),"END:VEVENT"));
