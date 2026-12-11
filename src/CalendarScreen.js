@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from "react";
 import {View,Text,TextInput,TouchableOpacity,ScrollView,Switch,Alert,Share,Platform} from "react-native";
 import * as Notifications from "expo-notifications";
-import * as Calendar from "expo-calendar";
+import * as Calendar from "expo-calendar";\nimport * as FileSystem from "expo-file-system";\nimport * as Sharing from "expo-sharing";
 import {parseJalaliDate,parseTime,formatJalaliDate,gregorianToJalali,jalaliToGregorian,jalaliMonthLength,eventIntervalsConflict,toLocalDateTime} from "./calendarUtils";
 const navy="#14243A",gold="#B99A61",line="#E4E9EF",muted="#718096";
 const TYPES=["جلسه دادگاه","مشاوره","مهلت قانونی","ملاقات موکل","کار اداری","سایر"];
@@ -69,10 +69,17 @@ export default function CalendarScreen({events=[],setEvents,cases=[]}){
  const remove=e=>Alert.alert("حذف رویداد",`رویداد «${e.title}» حذف شود؟`,[{text:"انصراف",style:"cancel"},{text:"حذف",style:"destructive",onPress:()=>setEvents(events.filter(x=>x.id!==e.id))}]);
  const status=e=>Alert.alert("وضعیت رویداد", "وضعیت جدید را انتخاب کنید.",STATUSES.map(v=>({text:v,onPress:()=>setEvents(events.map(x=>x.id===e.id?{...x,status:v}:x))})).concat([{text:"انصراف",style:"cancel"}]));
  const exportICS=async()=>{
-  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\.\d{3}/,"");
-  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//RAHIMI LAW OFFICE//FA"];
-  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT",`UID:${e.id}@rahimivakil1.ir`,`DTSTART:${stamp(e.startAt)}`,`DTEND:${stamp(e.endAt)}`,`SUMMARY:${(e.title||"").replace(/[,;\\]/g," ")}`,`DESCRIPTION:${(e.notes||"").replace(/\\n/g,"\\n")}`,"END:VEVENT"));
-  lines.push("END:VCALENDAR");try{await Share.share({title:"خروجی تقویم ICS",message:lines.join("\r\n")});}catch(_){}
+  const stamp=d=>new Date(d).toISOString().replace(/[-:]/g,"").replace(/\\.\\d{3}/,"")+"Z";
+  const esc=s=>String(s||"").replace(/\\\\/g,"\\\\\\\\").replace(/\\r?\\n/g,"\\\\n").replace(/,/g,"\\\\,").replace(/;/g,"\\\\;");
+  const lines=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//RAHIMI LAW OFFICE//FA","CALSCALE:GREGORIAN"];
+  dateEvents.forEach(e=>lines.push("BEGIN:VEVENT",`UID:${e.id}@rahimivakil1.ir`,`DTSTART:${stamp(e.startAt)}`,`DTEND:${stamp(e.endAt)}`,`SUMMARY:${esc(e.title)}`,`DESCRIPTION:${esc(e.notes)}`,`LOCATION:${esc(e.address||e.place)}`,"END:VEVENT"));
+  lines.push("END:VCALENDAR");
+  try{
+   if(!FileSystem.cacheDirectory||!(await Sharing.isAvailableAsync()))throw new Error("اشتراک‌گذاری فایل در این دستگاه در دسترس نیست.");
+   const uri=FileSystem.cacheDirectory+"rahimi-calendar.ics";
+   await FileSystem.writeAsStringAsync(uri,lines.join("\\r\\n"),{encoding:FileSystem.EncodingType.UTF8});
+   await Sharing.shareAsync(uri,{mimeType:"text/calendar",dialogTitle:"خروجی تقویم"});
+  }catch(e){Alert.alert("خروجی تقویم",e.message||"ساخت فایل ICS انجام نشد.");}
  };
  const openNew=()=>{setForm({...blank(),date:selected});setEditing(false);setShowForm(true);};
  const eventCard=e=><Card key={e.id}><Text style={{color:navy,fontWeight:"800",fontSize:14}}>{e.title}</Text><Text style={{color:muted,fontSize:12,marginTop:4}}>{e.type} · {e.start} تا {e.end} · {e.jalaliDate}</Text><Text style={{color:muted,fontSize:12}}>{e.branch||e.court||e.place||""}</Text><Text style={{color:muted,fontSize:12}}>وضعیت: {e.status}</Text><View style={{flexDirection:"row",flexWrap:"wrap",marginTop:7}}><Btn label="ویرایش" onPress={()=>edit(e)}/><Btn label="تغییر وضعیت" onPress={()=>status(e)}/><Btn label="حذف" onPress={()=>remove(e)}/></View></Card>;
