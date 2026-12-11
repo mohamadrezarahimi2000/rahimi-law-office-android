@@ -30,6 +30,8 @@ jobs:
         run: npm install crypto-js
       - name: Install Expo SDK-compatible native modules
         run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker @react-native-async-storage/async-storage
+      - name: Test calendar date and conflict utilities
+        run: node --experimental-default-type=module scripts/test-calendar.mjs
       - name: Generate legal app icon
         run: |
           python -m pip install --quiet cairosvg
