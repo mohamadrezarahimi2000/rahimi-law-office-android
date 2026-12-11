@@ -12,7 +12,8 @@ const Card=({children})=><View style={{backgroundColor:"#fff",borderWidth:1,bord
 const Button=({label,onPress,active=false})=><TouchableOpacity onPress={onPress} style={{padding:10,borderRadius:8,borderWidth:1,borderColor:active?navy:gold,backgroundColor:active?navy:"#fff",margin:3}}><Text style={{color:active?"#fff":navy,fontSize:12,fontWeight:"700"}}>{label}</Text></TouchableOpacity>;
 const Field=({label,value,onChangeText,placeholder})=><View style={{marginBottom:8}}><Text style={{color:navy,fontSize:12,fontWeight:"700",marginBottom:4}}>{label}</Text><TextInput value={value||""} onChangeText={onChangeText} placeholder={placeholder||label} textAlign="right" keyboardType={label.includes("مبلغ")?"numeric":"default"} style={{borderWidth:1,borderColor:line,borderRadius:8,padding:10,minHeight:42,color:navy}}/></View>;
 const blank=()=>({id:"",kind:"",caseId:"",client:"",amount:"",date:"",method:"نقدی",details:"",category:"متفرقه",payer:"موکل",number:"",dueDate:"",status:"در جریان وصول",mode:"نقدی",total:""});
-export default function FinanceScreen({data,setData,cases=[],currency="ریال"}){\n const formatMoney=n=>fa(currency==="تومان"?Math.round((n||0)/10):(n||0))+" "+currency;
+export default function FinanceScreen({data,setData,cases=[],currency="ریال"}){
+ const formatMoney=n=>fa(currency==="تومان"?Math.round((n||0)/10):(n||0))+" "+currency;
  const [tab,setTab]=useState("خلاصه"),[form,setForm]=useState(blank()),[show,setShow]=useState(false),[editing,setEditing]=useState(false),[query,setQuery]=useState("");
  const patch=(k,v)=>setForm(x=>({...x,[k]:v}));
  const contracts=data.contracts||[],payments=data.payments||[],expenses=data.expenses||[],checks=data.checks||[];
