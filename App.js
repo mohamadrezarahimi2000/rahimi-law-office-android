@@ -73,7 +73,7 @@ export default function App(){
  <Btn primary onPress={save}>ذخیره پرونده</Btn><Btn onPress={()=>setTab("پرونده‌ها")}>انصراف</Btn></>;
  const listScreen=()=> <><View style={s.pageHead}><Text style={s.pageTitle}>پرونده‌ها</Text><Btn primary onPress={newCase}>＋ پرونده جدید</Btn></View><TextInput value={query} onChangeText={setQuery} placeholder="جست‌وجوی موضوع، موکل، شعبه یا کد رهگیری" style={s.input}/>{filtered.map(x=><TouchableOpacity key={x.id} onPress={()=>editCase(x)} style={s.card}><Text style={s.cardTitle}>{x.subject}</Text><Text style={s.muted}>موکل: {x.client}</Text><Text style={s.muted}>شعبه: {x.branch||"ثبت نشده"}</Text><Text style={s.muted}>نوبت: {x.hearingDate||"تعیین نشده"} {x.hearingTime||""}</Text><Text style={s.link}>برای مشاهده و ویرایش لمس کنید</Text></TouchableOpacity>)}</>;
  const calendarScreen=()=> <CalendarScreen events={events} setEvents={persistEvents} cases={cases}/>;
- const financeScreen=()=> <FinanceScreen data={finance} setData={persistFinance} cases={cases}/>;
+ const financeScreen=()=> <FinanceScreen data={finance} setData={persistFinance} cases={cases} currency={settings.currency||"ریال"}/>;
  const settingsScreen=()=> <SettingsScreen settings={settings} setSettings={persistSettings} backupData={{cases,events,finance,aiHistory}} onRestore={restoreBackup}/>;
  const aiScreen=()=> <AIScreen cases={cases} history={aiHistory} setHistory={persistAIHistory} settings={settings} setSettings={persistSettings}/>;
  const generic=(title,desc,rows)=><><Text style={s.pageTitle}>{title}</Text><View style={s.card}><Text style={s.cardTitle}>{desc}</Text></View>{rows.map(x=><View key={x} style={s.card}><Text style={s.cardTitle}>{x}</Text></View>)}</>;
