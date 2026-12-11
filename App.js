@@ -4,26 +4,14 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Notifications from "expo-notifications";
 import * as Calendar from "expo-calendar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { parseJalaliDate, parseTime, isUpcomingEvent } from "./src/calendarUtils";
 
 const C={navy:"#14243A",navy2:"#203650",gold:"#B99A61",bg:"#F4F6F9",card:"#FFFFFF",ink:"#182536",muted:"#718096",line:"#E4E9EF",green:"#16845B",red:"#B54747",blue:"#356AA0"};
 const STORE="rahimi_cases_v2";
-function jalaliToGregorian(jy,jm,jd){
- jy+=1595;
- let days=-355668+(365*jy)+Math.floor(jy/33)*8+Math.floor(((jy%33)+3)/4)+jd+(jm<7?(jm-1)*31:(jm-7)*30+186);
- let gy=400*Math.floor(days/146097);days%=146097;
- if(days>36524){gy+=100*Math.floor(--days/36524);days%=36524;if(days>=365)days++;}
- gy+=4*Math.floor(days/1461);days%=1461;
- if(days>365){gy+=Math.floor((days-1)/365);days=(days-1)%365;}
- let gd=days+1;const leap=(gy%4===0&&gy%100!==0)||gy%400===0;
- const months=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31];let gm=0;
- while(gm<12&&gd>months[gm]){gd-=months[gm];gm++;}
- return [gy,gm+1,gd];
-}
-function toEnglishDigits(value){return String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
 function hearingDateParts(value){
- const p=toEnglishDigits(value).replace(/-/g,"/").split("/").map(Number);
- if(p.length!==3||p.some(n=>!Number.isFinite(n)))throw new Error("تاریخ شمسی را به صورت ۱۴۰۵/۰۹/۲۰ وارد کنید");
- const [gy,gm,gd]=jalaliToGregorian(p[0],p[1],p[2]);return [gy,gm,gd];
+ const parsed=parseJalaliDate(value);
+ const [y,m,d]=parsed.isoDate.split("-").map(Number);
+ return [y,m,d];
 }
 const FILE_GROUPS=["فایل‌های پرونده","لوایح","دادخواست","شکواییه","منضمات","سایر"];
 const EXTRA_FIELDS=[
@@ -64,7 +52,7 @@ export default function App(){
   const next=editing?cases.map(x=>x.id===form.id?form:x):[form,...cases];await persist(next);
   await setupReminder();await syncCalendar();setTab("پرونده‌ها");Alert.alert("ثبت پرونده","اطلاعات پرونده در حافظه محلی برنامه ذخیره شد.");
  };
- const dashboard=()=> <><View style={s.hero}><Text style={s.eyebrow}>سامانه مدیریت دفتر وکالت</Text><Text style={s.heroTitle}>دستیار هوشمند دفتر وکالت رحیمی</Text><Text style={s.heroSub}>مدیریت پرونده، اسناد، مواعد و جلسات</Text></View><View style={s.stats}><View style={s.stat}><Text style={s.statNum}>{cases.length}</Text><Text style={s.muted}>پرونده ثبت‌شده</Text></View><View style={s.stat}><Text style={s.statNum}>{cases.filter(x=>x.hearingDate).length}</Text><Text style={s.muted}>دارای نوبت رسیدگی</Text></View></View><Btn primary onPress={newCase}>＋ ثبت پرونده جدید</Btn><Btn onPress={()=>setTab("پرونده‌ها")}>مشاهده پرونده‌ها</Btn><Text style={s.note}>اطلاعات در این نسخه روی همین دستگاه ذخیره می‌شود؛ همگام‌سازی ابری و دسترسی چندکاربره هنوز فعال نیست.</Text></>;
+ const dashboard=()=> <><View style={s.hero}><Text style={s.eyebrow}>سامانه مدیریت دفتر وکالت</Text><Text style={s.heroTitle}>دستیار هوشمند دفتر وکالت رحیمی</Text><Text style={s.heroSub}>مدیریت پرونده، اسناد، مواعد و جلسات</Text></View><View style={s.stats}><View style={s.stat}><Text style={s.statNum}>{cases.length}</Text><Text style={s.muted}>پرونده ثبت‌شده</Text></View><View style={s.stat}><Text style={s.statNum}>{cases.filter(x=>{try{return x.hearingDate&&x.hearingTime&&isUpcomingEvent({status:"برنامه‌ریزی‌شده",startAt:(()=>{const [y,m,d]=hearingDateParts(x.hearingDate);const t=parseTime(x.hearingTime);return new Date(y,m-1,d,Math.floor(t/60),t%60).toISOString();})()});}catch(e){return false;}}).length}</Text><Text style={s.muted}>دارای نوبت رسیدگی</Text></View></View><Btn primary onPress={newCase}>＋ ثبت پرونده جدید</Btn><Btn onPress={()=>setTab("پرونده‌ها")}>مشاهده پرونده‌ها</Btn><Text style={s.note}>اطلاعات در این نسخه روی همین دستگاه ذخیره می‌شود؛ همگام‌سازی ابری و دسترسی چندکاربره هنوز فعال نیست.</Text></>;
  const formScreen=()=> <><Text style={s.pageTitle}>{editing?"ویرایش پرونده":"پرونده جدید"}</Text><Section title="اطلاعات اصلی"><Field label="موضوع پرونده *" value={form.subject} onChangeText={v=>set("subject",v)}/><Field label="موکل *" value={form.client} onChangeText={v=>set("client",v)}/><Field label="شماره بایگانی شورا" value={form.archiveCouncil} onChangeText={v=>set("archiveCouncil",v)}/><Field label="شماره بایگانی دادسرا" value={form.archiveProsecutor} onChangeText={v=>set("archiveProsecutor",v)}/><Field label="شماره بایگانی دادگاه بدوی" value={form.archiveTrial} onChangeText={v=>set("archiveTrial",v)}/><Field label="شماره بایگانی دادگاه تجدیدنظر" value={form.archiveAppeal} onChangeText={v=>set("archiveAppeal",v)}/><Field label="شماره بایگانی شعبه اجرای احکام" value={form.archiveExecution} onChangeText={v=>set("archiveExecution",v)}/><Field label="شماره بایگانی سایر مراجع" value={form.archiveOther} onChangeText={v=>set("archiveOther",v)}/><Field label="شعبه" value={form.branch} onChangeText={v=>set("branch",v)}/><Field label="کد رهگیری دادخواست" value={form.trackingCode} onChangeText={v=>set("trackingCode",v)}/></Section>
  <Section title="اسناد و فایل‌های پرونده">{FILE_GROUPS.map(g=><View key={g} style={s.fileRow}><View style={{flex:1}}><Text style={s.fileTitle}>{g}</Text><Text style={s.muted}>{(form.files?.[g]||[]).length} فایل انتخاب‌شده</Text>{(form.files?.[g]||[]).map((f,i)=><Text key={i} style={s.fileName}>• {f.name}</Text>)}</View><Btn onPress={()=>pickFiles(g)}>افزودن فایل</Btn></View>)}</Section>
  <Section title="نوبت رسیدگی و یادآوری"><Field label="تاریخ رسیدگی شمسی (YYYY/MM/DD)" value={form.hearingDate} onChangeText={v=>set("hearingDate",v)} placeholder="1405/09/20"/><Field label="ساعت رسیدگی (HH:MM)" value={form.hearingTime} onChangeText={v=>set("hearingTime",v)} placeholder="09:30"/><Field label="نوع جلسه رسیدگی" value={form.hearingType} onChangeText={v=>set("hearingType",v)}/><View style={s.switchRow}><Text style={s.label}>فعال‌سازی آلارم و یادآوری</Text><Switch value={form.reminder} onValueChange={v=>set("reminder",v)}/></View>{form.reminder&&<Field label="چند دقیقه قبل از جلسه یادآوری شود؟" value={form.reminderMinutes} onChangeText={v=>set("reminderMinutes",v)} keyboardType="numeric"/>}<View style={s.switchRow}><Text style={s.label}>افزودن جلسه به تقویم دستگاه</Text><Switch value={form.syncCalendar} onValueChange={v=>set("syncCalendar",v)}/></View><Text style={s.note}>رویداد در تقویم قابل ویرایش دستگاه ثبت می‌شود. نمایش تاریخ شمسی به تنظیمات تقویم گوشی بستگی دارد.</Text></Section>
