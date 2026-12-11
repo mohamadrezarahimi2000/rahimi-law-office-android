@@ -1,0 +1,18 @@
+{
+  "expo": {
+    "name": "دستیار هوشمند دفتر وکالت رحیمی",
+    "slug": "rahimi-law-office",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "android": {
+      "package": "ir.rahimivakil1.lawoffice",
+      "versionCode": 1
+    },
+    "plugins": [],
+    "extra": {
+      "eas": {}
+    }
+  }
+}
