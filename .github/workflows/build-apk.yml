@@ -20,8 +20,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Install JavaScript dependencies
+      - name: Install base dependencies
         run: npm install
+      - name: Install Expo SDK-compatible native modules
+        run: npx expo install expo-notifications expo-calendar expo-document-picker @react-native-async-storage/async-storage
       - name: Generate Android project
         run: npx expo prebuild --platform android --no-install
       - name: Build standalone release APK with embedded JavaScript
