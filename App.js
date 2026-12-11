@@ -35,7 +35,7 @@ export default function App(){
    if(!form.reminder||!form.hearingDate||!form.hearingTime)return;
    try{const p=await Notifications.requestPermissionsAsync();if(!p.granted)throw new Error("اجازه اعلان صادر نشد");
     const [y,m,d]=hearingDateParts(form.hearingDate),[hh,mm]=form.hearingTime.split(":").map(Number);
-    const when=new Date(y,m-1,d,hh,mm);const mins=Math.max(0,Number(form.reminderMinutes)||0);const trigger=new Date(when.getTime()-mins*60000);
+    const when=toLocalDateTime(form.hearingDate,form.hearingTime);const mins=Math.max(0,Number(form.reminderMinutes)||0);const trigger=new Date(when.getTime()-mins*60000);
     if(trigger.getTime()>Date.now()){await Notifications.scheduleNotificationAsync({content:{title:"یادآوری جلسه رسیدگی",body:(form.subject||"پرونده")+" — "+(form.branch||"شعبه تعیین نشده")},trigger:{type:Notifications.SchedulableTriggerInputTypes.DATE,date:trigger}});}
    }catch(e){Alert.alert("یادآوری",String(e.message||e));}
  };
@@ -45,7 +45,7 @@ export default function App(){
     const calendars=await Calendar.getCalendarsAsync(Calendar.EntityTypes.EVENT);const cal=calendars.find(c=>c.allowsModifications);
     if(!cal)throw new Error("تقویم قابل ویرایش در دستگاه پیدا نشد");
     const [y,m,d]=hearingDateParts(form.hearingDate),[hh,mm]=form.hearingTime.split(":").map(Number);
-    const start=new Date(y,m-1,d,hh,mm),end=new Date(start.getTime()+60*60000);
+    const start=toLocalDateTime(form.hearingDate,form.hearingTime),end=new Date(start.getTime()+60*60000);
     await Calendar.createEventAsync(cal.id,{title:"جلسه رسیدگی: "+(form.subject||"پرونده"),startDate:start,endDate:end,notes:"موکل: "+form.client+" | شعبه: "+form.branch+" | شماره بایگانی: "+[form.archiveCouncil,form.archiveProsecutor,form.archiveTrial,form.archiveAppeal,form.archiveExecution,form.archiveOther].filter(Boolean).join(" / "),timeZone: "Asia/Tehran"});
    }catch(e){Alert.alert("همگام‌سازی تقویم",String(e.message||e));}
  };
