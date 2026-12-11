@@ -4,7 +4,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Notifications from "expo-notifications";
 import * as Calendar from "expo-calendar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import { parseJalaliDate, parseTime, isUpcomingEvent } from "./src/calendarUtils";
+import { parseJalaliDate, parseTime, toLocalDateTime, isUpcomingEvent } from "./src/calendarUtils";
 import CalendarScreen from "./src/CalendarScreen";
 
 const C={navy:"#14243A",navy2:"#203650",gold:"#B99A61",bg:"#F4F6F9",card:"#FFFFFF",ink:"#182536",muted:"#718096",line:"#E4E9EF",green:"#16845B",red:"#B54747",blue:"#356AA0"};
