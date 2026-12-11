@@ -2,6 +2,7 @@ import React,{useMemo,useState} from "react";
 import {View,Text,TextInput,TouchableOpacity,ScrollView,Alert} from "react-native";
 import * as Print from "expo-print";
 import * as Sharing from "expo-sharing";
+import {gregorianToJalali} from "./calendarUtils";
 const navy="#14243A",gold="#B99A61",line="#E4E9EF",muted="#718096";
 const tabs=["خلاصه","قراردادها","دریافتی‌ها","هزینه‌ها","چک‌ها"];
 const digits=s=>String(s||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));
@@ -17,7 +18,7 @@ export default function FinanceScreen({data,setData,cases=[]}){
  const contracts=data.contracts||[],payments=data.payments||[],expenses=data.expenses||[],checks=data.checks||[];
  const feeTotal=contracts.reduce((s,x)=>s+money(x.amount),0),received=payments.reduce((s,x)=>s+money(x.amount),0),clientCosts=expenses.filter(x=>x.payer==="موکل").reduce((s,x)=>s+money(x.amount),0),officeCosts=expenses.filter(x=>x.payer==="دفتر").reduce((s,x)=>s+money(x.amount),0),feeBalance=feeTotal-received;
  const debtors=useMemo(()=>Array.from(new Set(contracts.map(x=>x.client))).map(client=>{const fee=contracts.filter(x=>x.client===client).reduce((s,x)=>s+money(x.amount),0),paid=payments.filter(x=>x.client===client).reduce((s,x)=>s+money(x.amount),0);return {client,balance:fee-paid};}).filter(x=>x.balance>0).sort((a,b)=>b.balance-a.balance).slice(0,5),[contracts,payments]);
- const monthly=useMemo(()=>{const keys=[];const d=new Date();for(let i=5;i>=0;i--){const x=new Date(d.getFullYear(),d.getMonth()-i,1);keys.push(`${x.getFullYear()}/${String(x.getMonth()+1).padStart(2,"0")}`);}return keys.map(key=>({key,revenue:payments.filter(x=>(x.date||"").startsWith(key)).reduce((s,x)=>s+money(x.amount),0),cost:expenses.filter(x=>(x.date||"").startsWith(key)).reduce((s,x)=>s+money(x.amount),0)}));},[payments,expenses]);
+ const monthly=useMemo(()=>{const keys=[];const d=new Date();const [jy,jm]=gregorianToJalali(d.getFullYear(),d.getMonth()+1,d.getDate());for(let i=5;i>=0;i--){let m=jm-i,y=jy+Math.floor((m-1)/12);m=((m-1)%12)+1;keys.push(`${y}/${String(m).padStart(2,"0")}`);}return keys.map(key=>({key,revenue:payments.filter(x=>(x.date||"").startsWith(key)).reduce((s,x)=>s+money(x.amount),0),cost:expenses.filter(x=>(x.date||"").startsWith(key)).reduce((s,x)=>s+money(x.amount),0)}));},[payments,expenses]);
  const visible=useMemo(()=>{const arr=tab==="قراردادها"?contracts:tab==="دریافتی‌ها"?payments:tab==="هزینه‌ها"?expenses:checks;return arr.filter(x=>(x.client+x.details+x.number+(cases.find(c=>c.id===x.caseId)?.subject||"")).toLowerCase().includes(query.toLowerCase()));},[tab,contracts,payments,expenses,checks,query,cases]);
  const begin=(kind)=>{setForm({...blank(),kind,date:"1405/09/20"});setEditing(false);setShow(true);};
  const save=()=>{
