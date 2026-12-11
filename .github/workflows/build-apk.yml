@@ -22,7 +22,9 @@ jobs:
           java-version: '17'
       - name: Install base dependencies
         run: npm install
-      - name: Install encryption library\n        run: npm install crypto-js\n      - name: Install Expo SDK-compatible native modules
+      - name: Install encryption library
+        run: npm install crypto-js
+      - name: Install Expo SDK-compatible native modules
         run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store @react-native-async-storage/async-storage
       - name: Generate legal app icon
         run: |
