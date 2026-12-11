@@ -32,7 +32,23 @@ jobs:
         run: npx expo prebuild --platform android --no-install
       - name: Build standalone release APK with embedded JavaScript
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleRelease
+        shell: bash
+        run: |
+          chmod +x gradlew
+          for attempt in 1 2 3 4; do
+            echo "Gradle build attempt ${attempt}/4"
+            if ./gradlew assembleRelease --no-daemon --max-workers=2; then
+              echo "Release APK build succeeded."
+              exit 0
+            fi
+            if [ "$attempt" -lt 4 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed; waiting ${delay}s before retrying (helps recover from Maven Central HTTP 429 rate limits)."
+              sleep "$delay"
+            fi
+          done
+          echo "Release APK build failed after four attempts."
+          exit 1
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
