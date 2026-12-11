@@ -19,8 +19,9 @@ function jalaliToGregorian(jy,jm,jd){
  while(gm<12&&gd>months[gm]){gd-=months[gm];gm++;}
  return [gy,gm+1,gd];
 }
+function toEnglishDigits(value){return String(value||"").replace(/[۰-۹]/g,d=>"۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g,d=>"٠١٢٣٤٥٦٧٨٩".indexOf(d));}
 function hearingDateParts(value){
- const p=(value||"").replace(/-/g,"/").split("/").map(Number);
+ const p=toEnglishDigits(value).replace(/-/g,"/").split("/").map(Number);
  if(p.length!==3||p.some(n=>!Number.isFinite(n)))throw new Error("تاریخ شمسی را به صورت ۱۴۰۵/۰۹/۲۰ وارد کنید");
  const [gy,gm,gd]=jalaliToGregorian(p[0],p[1],p[2]);return [gy,gm,gd];
 }
