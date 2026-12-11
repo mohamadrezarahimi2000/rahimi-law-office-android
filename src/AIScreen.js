@@ -10,7 +10,6 @@ const PROVIDERS=[
  {id:"deepseek",name:"DeepSeek",endpoint:"https://api.deepseek.com/v1",model:"deepseek-chat",kind:"openai"},
  {id:"grok",name:"Grok",endpoint:"https://api.x.ai/v1",model:"grok-3",kind:"openai"},
  {id:"perplexity",name:"Perplexity",endpoint:"https://api.perplexity.ai",model:"sonar-pro",kind:"openai"},
- {id:"copilot",name:"Microsoft Copilot / Azure AI Foundry",endpoint:"",model:"",kind:"azure"}
 ];
 const Field=({label,value,onChangeText,secure=false,multi=false,placeholder})=><View style={{marginBottom:9}}><Text style={{color:navy,fontSize:12,fontWeight:"700",marginBottom:4}}>{label}</Text><TextInput value={value||""} onChangeText={onChangeText} secureTextEntry={secure} multiline={multi} placeholder={placeholder||label} textAlign="right" autoCapitalize="none" style={{borderWidth:1,borderColor:line,borderRadius:8,padding:10,minHeight:multi?130:42,color:navy,textAlignVertical:multi?"top":"center"}}/></View>;
 const Button=({label,onPress,active=false,disabled=false})=><TouchableOpacity disabled={disabled} onPress={onPress} style={{padding:11,borderWidth:1,borderColor:active?navy:gold,backgroundColor:active?navy:"#fff",borderRadius:9,marginVertical:4,alignItems:"center",opacity:disabled?0.5:1}}><Text style={{color:active?"#fff":navy,fontWeight:"700",fontSize:12}}>{label}</Text></TouchableOpacity>;
@@ -18,7 +17,7 @@ const anonymize=s=>String(s||"").replace(/\b\d{10,}\b/g,"[شناسه حذف شد
 const SYSTEM="تو دستیار نگارش و تحلیل حقوقی فارسی هستی. هیچ ماده قانونی، رأی وحدت رویه، نظریه مشورتی، تاریخ یا مشخصات پرونده را حدس نزن. هر استناد تأییدنشده را با عبارت «نیازمند راستی‌آزمایی از منبع رسمی» مشخص کن. میان واقعیت، ادعا و استنباط تفکیک کن. خروجی پیش‌نویس کمکی است و باید توسط وکیل بازبینی شود.";
 export default function AIScreen({cases=[],history=[],setHistory,settings={},setSettings}){
  const configs=settings.aiProviders||{};
- const [provider,setProvider]=useState(settings.activeAIProvider||"openai");
+ const [provider,setProvider]=useState(PROVIDERS.some(p=>p.id===settings.activeAIProvider)?settings.activeAIProvider:"openai");
  const preset=PROVIDERS.find(p=>p.id===provider)||PROVIDERS[0];
  const cfg=configs[provider]||{};
  const [endpoint,setEndpoint]=useState(cfg.endpoint??preset.endpoint);
@@ -68,7 +67,7 @@ export default function AIScreen({cases=[],history=[],setHistory,settings={},set
     body={systemInstruction:{parts:[{text:SYSTEM}]},contents:[{role:"user",parts:[{text:userText}]}],generationConfig:{temperature:0.2,maxOutputTokens:4096}};
    }else{
     url=base+"/chat/completions";
-    if(preset.kind==="azure")headers["api-key"]=key;else headers.Authorization="Bearer "+key;
+    headers.Authorization="Bearer "+key;
     body={model,temperature:0.2,messages:[{role:"system",content:SYSTEM},{role:"user",content:userText}]};
    }
    const response=await fetch(url,{method:"POST",headers,body:JSON.stringify(body)});
@@ -87,11 +86,11 @@ export default function AIScreen({cases=[],history=[],setHistory,settings={},set
  <View style={{backgroundColor:"#FFF8E8",borderWidth:1,borderColor:"#E7D7B5",padding:11,borderRadius:10,marginBottom:10}}><Text style={{color:navy,fontWeight:"800",fontSize:12}}>پیش‌نویس کمکی است؛ بازبینی وکیل ضروری است.</Text><Text style={{color:muted,fontSize:11,marginTop:4}}>خروجی مدل منبع حقوقی محسوب نمی‌شود. استنادات باید از منبع رسمی بررسی شوند. ارسال اطلاعات به سرویس بیرونی فقط پس از تأیید شما انجام می‌شود.</Text></View>
  <View style={{backgroundColor:"#fff",borderWidth:1,borderColor:line,borderRadius:12,padding:12,marginBottom:10}}><Text style={{color:navy,fontWeight:"800",fontSize:15,marginBottom:8}}>انتخاب ارائه‌دهنده</Text><View style={{flexDirection:"row",flexWrap:"wrap"}}>{PROVIDERS.map(p=><View key={p.id} style={{width:"50%",padding:3}}><Button label={p.name} active={provider===p.id} onPress={()=>changeProvider(p.id)}/></View>)}</View>
  <Text style={{color:navy,fontWeight:"800",fontSize:13,marginVertical:8}}>تنظیمات {preset.name}</Text>
- <Field label="نشانی پایه API (HTTPS)" value={endpoint} onChangeText={setEndpoint} placeholder={preset.id==="copilot"?"https://<resource>.services.ai.azure.com/openai/v1": "نشانی پایه API"}/>
- <Field label={preset.id==="copilot"?"نام مدل یا Deployment در Azure AI Foundry":"شناسه مدل"} value={model} onChangeText={setModel} placeholder="شناسه مدل ارائه‌دهنده"/>
+ <Field label="نشانی پایه API (HTTPS)" value={endpoint} onChangeText={setEndpoint} placeholder="نشانی پایه API"/>
+ <Field label="شناسه مدل" value={model} onChangeText={setModel} placeholder="شناسه مدل ارائه‌دهنده"/>
  <Field label="کلید API (برای هر سرویس جداگانه)" value={apiKey} onChangeText={setApiKey} secure placeholder="کلید اختصاصی را وارد کنید"/>
  <Button label="ذخیره امن تنظیمات این سرویس" active onPress={saveConfig}/>
- <Text style={{color:muted,fontSize:11,lineHeight:18}}>کلیدها جداگانه در SecureStore دستگاه ذخیره می‌شوند و در مخزن کد قرار نمی‌گیرند. برای Microsoft Copilot، اتصال مستقیم به اپ مصرف‌کننده Copilot نیست؛ از endpoint و کلید مدل مستقرشده در Azure AI Foundry با قالب Chat Completions استفاده کنید. برای Perplexity، کلید API و نه اشتراک وب لازم است.</Text></View>
+ <Text style={{color:muted,fontSize:11,lineHeight:18}}>کلیدها جداگانه در SecureStore دستگاه ذخیره می‌شوند و در مخزن کد قرار نمی‌گیرند. برای Perplexity، کلید API و نه اشتراک وب لازم است.</Text></View>
  <View style={{backgroundColor:"#fff",borderWidth:1,borderColor:line,borderRadius:12,padding:12,marginBottom:10}}><Text style={{color:navy,fontWeight:"800",fontSize:15,marginBottom:8}}>درخواست حقوقی</Text><Text style={{color:navy,fontSize:12,fontWeight:"700"}}>پرونده مرتبط (اختیاری)</Text><View style={{flexDirection:"row",flexWrap:"wrap"}}><Button label="بدون پرونده" active={!selectedCase} onPress={()=>setSelectedCase("")}/>{cases.map(x=><Button key={x.id} label={x.subject} active={selectedCase===x.id} onPress={()=>setSelectedCase(x.id)}/>)}</View>
  <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",paddingVertical:7}}><Text style={{color:navy,fontSize:12}}>پنهان‌سازی خودکار شناسه‌ها و تلفن‌ها</Text><Switch value={anonym} onValueChange={setAnonym}/></View>
  <Field label="متن درخواست / شرح موضوع" value={prompt} onChangeText={setPrompt} multi placeholder="برای مثال: نقاط قوت و ضعف این استدلال را بررسی کن..."/>
