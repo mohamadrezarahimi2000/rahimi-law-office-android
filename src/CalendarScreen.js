@@ -1,7 +1,9 @@
 import React,{useMemo,useState} from "react";
 import {View,Text,TextInput,TouchableOpacity,ScrollView,Switch,Alert,Share,Platform} from "react-native";
 import * as Notifications from "expo-notifications";
-import * as Calendar from "expo-calendar";\nimport * as FileSystem from "expo-file-system";\nimport * as Sharing from "expo-sharing";
+import * as Calendar from "expo-calendar";
+import * as FileSystem from "expo-file-system";
+import * as Sharing from "expo-sharing";
 import {parseJalaliDate,parseTime,formatJalaliDate,gregorianToJalali,jalaliToGregorian,jalaliMonthLength,eventIntervalsConflict,toLocalDateTime} from "./calendarUtils";
 const navy="#14243A",gold="#B99A61",line="#E4E9EF",muted="#718096";
 const TYPES=["جلسه دادگاه","مشاوره","مهلت قانونی","ملاقات موکل","کار اداری","سایر"];
