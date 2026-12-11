@@ -23,7 +23,7 @@ export default function FinanceScreen({data,setData,cases=[],currency="ریال"
  const visible=useMemo(()=>{const arr=tab==="قراردادها"?contracts:tab==="دریافتی‌ها"?payments:tab==="هزینه‌ها"?expenses:checks;return arr.filter(x=>(x.client+x.details+x.number+(cases.find(c=>c.id===x.caseId)?.subject||"")).toLowerCase().includes(query.toLowerCase()));},[tab,contracts,payments,expenses,checks,query,cases]);
  const begin=(kind)=>{setForm({...blank(),kind,date:"1405/09/20"});setEditing(false);setShow(true);};
  const save=()=>{
-  if(!form.amount||money(form.amount)<=0){Alert.alert("مبلغ","مبلغ معتبر وارد کنید.");return;}
+  if(!form.amount||money(form.amount)<=0||!Number.isSafeInteger(money(form.amount)*(currency==="تومان"?10:1))){Alert.alert("مبلغ","مبلغ معتبر و در محدوده مجاز وارد کنید.");return;}
   if(!form.client.trim()){Alert.alert("موکل","نام موکل الزامی است.");return;}
   const key=form.kind==="قرارداد"?"contracts":form.kind==="دریافتی"?"payments":form.kind==="هزینه"?"expenses":"checks";
   const record={...form,id:form.id||String(Date.now()),amount:String(money(form.amount)*(currency==="تومان"?10:1)),createdAt:new Date().toISOString()};
