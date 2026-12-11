@@ -5,10 +5,13 @@ import * as Notifications from "expo-notifications";
 import * as Calendar from "expo-calendar";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { parseJalaliDate, parseTime, toLocalDateTime, isUpcomingEvent } from "./src/calendarUtils";
-import CalendarScreen from "./src/CalendarScreen";\nimport FinanceScreen from "./src/FinanceScreen";
+import CalendarScreen from "./src/CalendarScreen";
+import FinanceScreen from "./src/FinanceScreen";
 
 const C={navy:"#14243A",navy2:"#203650",gold:"#B99A61",bg:"#F4F6F9",card:"#FFFFFF",ink:"#182536",muted:"#718096",line:"#E4E9EF",green:"#16845B",red:"#B54747",blue:"#356AA0"};
-const STORE="rahimi_cases_v2";\nconst EVENTS_STORE="rahimi_calendar_events_v1";\nconst FINANCE_STORE="rahimi_finance_v1";
+const STORE="rahimi_cases_v2";
+const EVENTS_STORE="rahimi_calendar_events_v1";
+const FINANCE_STORE="rahimi_finance_v1";
 function hearingDateParts(value){
  const parsed=parseJalaliDate(value);
  const [y,m,d]=parsed.isoDate.split("-").map(Number);
@@ -26,7 +29,9 @@ export default function App(){
  const [tab,setTab]=useState("خانه"),[cases,setCases]=useState([]),[events,setEvents]=useState([]),[finance,setFinance]=useState({contracts:[],payments:[],expenses:[],checks:[]}),[query,setQuery]=useState(""),[form,setForm]=useState(blank()),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true);
  useEffect(()=>{(async()=>{try{const raw=await AsyncStorage.getItem(STORE);if(raw)setCases(JSON.parse(raw));const eraw=await AsyncStorage.getItem(EVENTS_STORE);if(eraw)setEvents(JSON.parse(eraw));const fraw=await AsyncStorage.getItem(FINANCE_STORE);if(fraw)setFinance(JSON.parse(fraw));}catch(e){}setLoading(false);})();},[]);
  const persist=async next=>{setCases(next);try{await AsyncStorage.setItem(STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره‌سازی محلی انجام نشد.");}};
- const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};\n const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};\n const set=(key,value)=>setForm(old=>({...old,[key]:value}));
+ const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};
+ const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
+ const set=(key,value)=>setForm(old=>({...old,[key]:value}));
  const filtered=useMemo(()=>cases.filter(x=>(x.subject+x.client+x.branch+x.trackingCode+x.caseNumber).toLowerCase().includes(query.toLowerCase())),[cases,query]);
  const newCase=()=>{setForm(blank());setEditing(false);setTab("فرم پرونده");};
  const editCase=x=>{setForm({...blank(),...x});setEditing(true);setTab("فرم پرونده");};
@@ -60,7 +65,8 @@ export default function App(){
  <Section title="اطلاعات تکمیلی پرونده">{EXTRA_FIELDS.map(([label,key])=><Field key={key} label={label} value={form[key]} onChangeText={v=>set(key,v)} multiline={["internalNotes","description","keyEvidence","witnesses"].includes(key)}/>)}</Section>
  <Btn primary onPress={save}>ذخیره پرونده</Btn><Btn onPress={()=>setTab("پرونده‌ها")}>انصراف</Btn></>;
  const listScreen=()=> <><View style={s.pageHead}><Text style={s.pageTitle}>پرونده‌ها</Text><Btn primary onPress={newCase}>＋ پرونده جدید</Btn></View><TextInput value={query} onChangeText={setQuery} placeholder="جست‌وجوی موضوع، موکل، شعبه یا کد رهگیری" style={s.input}/>{filtered.map(x=><TouchableOpacity key={x.id} onPress={()=>editCase(x)} style={s.card}><Text style={s.cardTitle}>{x.subject}</Text><Text style={s.muted}>موکل: {x.client}</Text><Text style={s.muted}>شعبه: {x.branch||"ثبت نشده"}</Text><Text style={s.muted}>نوبت: {x.hearingDate||"تعیین نشده"} {x.hearingTime||""}</Text><Text style={s.link}>برای مشاهده و ویرایش لمس کنید</Text></TouchableOpacity>)}</>;
- const calendarScreen=()=> <CalendarScreen events={events} setEvents={persistEvents} cases={cases}/>;\n const financeScreen=()=> <FinanceScreen data={finance} setData={persistFinance} cases={cases}/>;
+ const calendarScreen=()=> <CalendarScreen events={events} setEvents={persistEvents} cases={cases}/>;
+ const financeScreen=()=> <FinanceScreen data={finance} setData={persistFinance} cases={cases}/>;
  const generic=(title,desc,rows)=><><Text style={s.pageTitle}>{title}</Text><View style={s.card}><Text style={s.cardTitle}>{desc}</Text></View>{rows.map(x=><View key={x} style={s.card}><Text style={s.cardTitle}>{x}</Text></View>)}</>;
  let content=tab==="خانه"?dashboard():tab==="پرونده‌ها"?listScreen():tab==="فرم پرونده"?formScreen():tab==="تقویم"?calendarScreen():tab==="مالی"?financeScreen():generic(tab,"بخش در حال توسعه",["مدیریت و دسته‌بندی","جست‌وجو و گزارش‌گیری","تنظیمات دسترسی"]);
  return <SafeAreaView style={s.safe}><StatusBar backgroundColor={C.navy} barStyle="light-content"/><View style={s.top}><Text style={s.brand}>RAHIMI | LAW OFFICE</Text><Text style={s.topSmall}>سامانه داخلی دفتر</Text></View><ScrollView contentContainerStyle={s.body} keyboardShouldPersistTaps="handled">{content}</ScrollView><ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.nav} contentContainerStyle={s.navInner}>{["خانه","پرونده‌ها","تقویم","اسناد","مالی","هوش مصنوعی","تنظیمات"].map(t=><TouchableOpacity key={t} onPress={()=>setTab(t)} style={[s.navItem,tab===t&&s.navActive]}><Text style={[s.navText,tab===t&&s.navTextActive]}>{t}</Text></TouchableOpacity>)}</ScrollView></SafeAreaView>;
