@@ -39,8 +39,10 @@ export default function CalendarScreen({events=[],setEvents,cases=[]}){
   const base={...candidate,id:candidate.id||String(Date.now()),jalaliDate:candidate.date};
   if(!editing&&candidate.repeat!=="بدون تکرار"){
    for(let i=0;i<12;i++){
-    const d=toEventDate(candidate.date,candidate.start);if(candidate.repeat==="هفتگی")d.setDate(d.getDate()+7*i);else{const base=parseJalaliDate(candidate.date);let ny=base.jy,nm=base.jm+i;ny+=Math.floor((nm-1)/12);nm=((nm-1)%12)+1;const nd=Math.min(base.jd,require("./calendarUtils").jalaliMonthLength(ny,nm));const g=jalaliToGregorian(ny,nm,nd);d.setFullYear(g[0],g[1]-1,g[2]);}
-    const jal=gregorianToJalali(d.getFullYear(),d.getMonth()+1,d.getDate());
+    const baseDate=parseJalaliDate(candidate.date);let ny=baseDate.jy,nm=baseDate.jm,nd=baseDate.jd;
+    if(candidate.repeat==="هفتگی"){const g=jalaliToGregorian(ny,nm,nd);const d=new Date(Date.UTC(g[0],g[1]-1,g[2]+7*i));[ny,nm,nd]=gregorianToJalali(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());}
+    else{nm+=i;ny+=Math.floor((nm-1)/12);nm=((nm-1)%12)+1;nd=Math.min(nd,jalaliMonthLength(ny,nm));}
+    const jal=[ny,nm,nd];
     const date=`${jal[0]}/${String(jal[1]).padStart(2,"0")}/${String(jal[2]).padStart(2,"0")}`;
     const st=toEventDate(date,candidate.start),en=toEventDate(date,candidate.end);
     rows.push({...base,id:base.id+"_"+i,date,jalaliDate:date,startAt:st.toISOString(),endAt:en.toISOString(),repeatIndex:i});
