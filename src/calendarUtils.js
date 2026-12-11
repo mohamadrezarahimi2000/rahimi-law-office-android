@@ -51,7 +51,7 @@ export function parseTime(value){
 }
 export function toLocalDateTime(jalaliDate,time){
   const p=parseJalaliDate(jalaliDate),minutes=parseTime(time),[y,m,d]=p.isoDate.split("-").map(Number);
-  return new Date(y,m-1,d,Math.floor(minutes/60),minutes%60,0,0);
+  return new Date(Date.UTC(y,m-1,d,Math.floor(minutes/60)-3,minutes%60-30,0,0));
 }
 export function intervalsOverlap(a,b,c,d){return a<d&&c<b;}
 export function eventIntervalsConflict(candidate,events,excludeId){
