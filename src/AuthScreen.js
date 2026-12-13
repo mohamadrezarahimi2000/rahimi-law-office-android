@@ -4,57 +4,62 @@ import { appwriteAccount, ID } from "./services/appwrite";
 
 const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF" };
 
-function toEnglishDigits(value) {
-  return String(value || "").replace(/[۰-۹]/g, d => "۰۱۲۳۴۵۶۷۸۹".indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));
-}
-function normalizePhone(value) {
-  let phone = toEnglishDigits(value).replace(/[\s()-]/g, "");
-  if (phone.startsWith("00")) phone = "+" + phone.slice(2);
-  if (phone.startsWith("09") && phone.length === 11) phone = "+98" + phone.slice(1);
-  else if (phone.startsWith("9") && phone.length === 10) phone = "+98" + phone;
-  if (!/^\+[1-9]\d{7,14}$/.test(phone)) throw new Error("شماره همراه را با کد کشور وارد کنید؛ برای ایران مانند ۰۹۱۲۱۲۳۴۵۶۷.");
-  return phone;
-}
-
 export default function AuthScreen({ onAuthenticated }) {
+  const [mode, setMode] = useState("login");
   const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [pending, setPending] = useState(null);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const sendCode = async () => {
+  const submit = async () => {
     setError("");
-    let normalized;
-    try { normalized = normalizePhone(phone); }
-    catch (e) { setError(e.message); return; }
-    setBusy(true);
-    try {
-      const token = await appwriteAccount.createPhoneToken({ userId: ID.unique(), phone: normalized });
-      setPending({ userId: token.userId, phone: normalized });
-      setCode("");
-    } catch (e) {
-      setError(e?.message || "ارسال پیامک انجام نشد. تنظیمات پیامک سرویس احراز هویت باید بررسی شود.");
-    } finally { setBusy(false); }
-  };
+    const normalizedEmail = email.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      setError("نشانی ایمیل را به‌درستی وارد کنید.");
+      return;
+    }
+    if (password.length < 8) {
+      setError("رمز عبور باید حداقل ۸ نویسه داشته باشد.");
+      return;
+    }
+    if (mode === "register" && !name.trim()) {
+      setError("نام و نام خانوادگی را وارد کنید.");
+      return;
+    }
 
-  const verifyCode = async () => {
-    setError("");
-    const secret = toEnglishDigits(code).trim();
-    if (!pending) return setError("ابتدا کد پیامکی را درخواست کنید.");
-    if (!/^\d{4,10}$/.test(secret)) return setError("کد پیامکی را به‌درستی وارد کنید.");
     setBusy(true);
     try {
-      await appwriteAccount.createSession({ userId: pending.userId, secret });
-      let user = await appwriteAccount.get();
-      if (name.trim() && !user.name) {
-        try { await appwriteAccount.updateName({ name: name.trim() }); user = await appwriteAccount.get(); } catch (_) {}
+      if (mode === "register") {
+        await appwriteAccount.create({
+          userId: ID.unique(),
+          email: normalizedEmail,
+          password,
+          name: name.trim(),
+        });
       }
+      await appwriteAccount.createEmailPasswordSession({
+        email: normalizedEmail,
+        password,
+      });
+      const user = await appwriteAccount.get();
       await onAuthenticated(user);
     } catch (e) {
-      setError(e?.message || "کد تأیید نامعتبر است یا اعتبار آن پایان یافته است.");
-    } finally { setBusy(false); }
+      const message = String(e?.message || "");
+      if (mode === "register" && /already exists|user.*exists|409/i.test(message)) {
+        setError("این ایمیل قبلاً ثبت شده است؛ از بخش ورود استفاده کنید.");
+      } else {
+        setError(message || (mode === "register" ? "ایجاد حساب انجام نشد." : "ایمیل یا رمز عبور صحیح نیست."));
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const switchMode = () => {
+    setMode(mode === "login" ? "register" : "login");
+    setError("");
+    setPassword("");
   };
 
   return (
@@ -62,30 +67,46 @@ export default function AuthScreen({ onAuthenticated }) {
       <View style={styles.card}>
         <View style={styles.brandMark}><Text style={styles.markText}>⏱</Text></View>
         <Text style={styles.title}>وکیل تایم</Text>
-        <Text style={styles.subtitle}>ورود و ایجاد حساب با تأیید شماره همراه</Text>
-        {!pending ? (
-          <>
-            <TextInput value={name} onChangeText={setName} placeholder="نام و نام خانوادگی (برای حساب جدید)" style={styles.input} textAlign="right"/>
-            <TextInput value={phone} onChangeText={setPhone} placeholder="شماره همراه؛ مثال ۰۹۱۲۱۲۳۴۵۶۷" keyboardType="phone-pad" style={styles.input} textAlign="right"/>
-            {!!error && <Text style={styles.error}>{error}</Text>}
-            <TouchableOpacity disabled={busy} onPress={sendCode} style={[styles.button, busy && { opacity: 0.6 }]}>
-              {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buttonText}>ارسال کد تأیید پیامکی</Text>}
-            </TouchableOpacity>
-          </>
-        ) : (
-          <>
-            <Text style={styles.info}>کد تأیید برای شماره {pending.phone} ارسال شد.</Text>
-            <TextInput value={code} onChangeText={setCode} placeholder="کد پیامکی" keyboardType="number-pad" maxLength={10} style={styles.input} textAlign="center"/>
-            {!!error && <Text style={styles.error}>{error}</Text>}
-            <TouchableOpacity disabled={busy} onPress={verifyCode} style={[styles.button, busy && { opacity: 0.6 }]}>
-              {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buttonText}>تأیید کد و ورود</Text>}
-            </TouchableOpacity>
-            <TouchableOpacity disabled={busy} onPress={() => { setPending(null); setCode(""); setError(""); }} style={styles.secondary}>
-              <Text style={styles.secondaryText}>اصلاح شماره همراه</Text>
-            </TouchableOpacity>
-          </>
+        <Text style={styles.subtitle}>ورود و ایجاد حساب کاربری با ایمیل</Text>
+        {mode === "register" && (
+          <TextInput
+            value={name}
+            onChangeText={setName}
+            placeholder="نام و نام خانوادگی"
+            autoCapitalize="words"
+            style={styles.input}
+            textAlign="right"
+          />
         )}
-        <Text style={styles.foot}>کد تأیید از طریق سرویس پیامکی Appwrite ارسال می‌شود و پس از تأیید، وضعیت دستگاه و اشتراک بررسی خواهد شد.</Text>
+        <TextInput
+          value={email}
+          onChangeText={setEmail}
+          placeholder="نشانی ایمیل"
+          keyboardType="email-address"
+          autoCapitalize="none"
+          autoCorrect={false}
+          textContentType="emailAddress"
+          style={styles.input}
+          textAlign="left"
+        />
+        <TextInput
+          value={password}
+          onChangeText={setPassword}
+          placeholder="رمز عبور (حداقل ۸ نویسه)"
+          secureTextEntry
+          autoCapitalize="none"
+          textContentType={mode === "register" ? "newPassword" : "password"}
+          style={styles.input}
+          textAlign="right"
+        />
+        {!!error && <Text style={styles.error}>{error}</Text>}
+        <TouchableOpacity disabled={busy} onPress={submit} style={[styles.button, busy && { opacity: 0.6 }]}>
+          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buttonText}>{mode === "register" ? "ایجاد حساب و ورود" : "ورود به حساب کاربری"}</Text>}
+        </TouchableOpacity>
+        <TouchableOpacity disabled={busy} onPress={switchMode} style={styles.secondary}>
+          <Text style={styles.secondaryText}>{mode === "login" ? "حساب کاربری ندارید؟ ثبت‌نام کنید" : "قبلاً حساب ساخته‌اید؟ وارد شوید"}</Text>
+        </TouchableOpacity>
+        <Text style={styles.foot}>پس از ورود، وضعیت دستگاه و اشتراک حساب بررسی می‌شود.</Text>
       </View>
     </KeyboardAvoidingView>
   );
@@ -103,7 +124,6 @@ const styles = StyleSheet.create({
   buttonText: { color: "#fff", fontWeight: "800" },
   secondary: { padding: 12, alignItems: "center" },
   secondaryText: { color: C.navy, fontWeight: "700" },
-  info: { color: C.muted, textAlign: "center", marginBottom: 14, lineHeight: 22 },
   error: { color: "#B54747", marginVertical: 8, fontSize: 12, textAlign: "right" },
   foot: { color: C.muted, fontSize: 11, lineHeight: 18, textAlign: "center", marginTop: 16 },
 });
