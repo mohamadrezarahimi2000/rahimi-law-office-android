@@ -25,6 +25,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
           {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
         <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
+        <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
       </View>
       <Text style={styles.sectionTitle}>انتخاب پلن</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
