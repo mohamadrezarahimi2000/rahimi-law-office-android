@@ -26,9 +26,8 @@ const SETTINGS_STORE="rahimi_settings_v1";
 const AI_STORE="rahimi_ai_history_v1";
 let bazaarConnected = false;
 const PLAN_PRODUCTS = {
-  vakiltime_quarterly: { consume: true },
-  // Legacy product identifiers remain recognized only for restoring historical purchases.
   vakiltime_monthly: { consume: true },
+  vakiltime_quarterly: { consume: true },
   vakiltime_lifetime: { consume: false },
 };
 function hearingDateParts(value){
@@ -52,7 +51,7 @@ export default function App(){
  const refreshAccess=async()=>{if(!authUser)return;setEntitlementLoading(true);setAccessError("");try{const status=await signedAccountAction(authUser,"checkSubscription");setEntitlement(status);}catch(e){setAccessError(e?.message||"بررسی اشتراک انجام نشد.");}finally{setEntitlementLoading(false);}};
  const buyPlan=async productId=>{if(!authUser)return;const product=PLAN_PRODUCTS[productId];if(!product)return;setBillingBusy(true);setAccessError("");try{if(!bazaarConnected){await CafeBilling.connect(null);bazaarConnected=true;}const purchase=await CafeBilling.purchaseProduct(productId,"vakiltime:"+authUser.$id);const verified=await signedAccountAction(authUser,"verifyPurchase",{productId,purchaseToken:purchase.purchaseToken,orderId:purchase.orderId});if(product.consume){try{await CafeBilling.consumeProduct(purchase.purchaseToken);}catch(e){Alert.alert("خرید ثبت شد","اشتراک در سرور فعال شده است؛ تکمیل ثبت خرید در کافه‌بازار در مراجعه بعدی دوباره تلاش می‌شود.");}}await refreshAccess();if(verified.ok)Alert.alert("اشتراک","پرداخت تأیید و اشتراک فعال شد.");}catch(e){setAccessError(e?.message||"فرایند خرید کامل نشد.");Alert.alert("خرید ناموفق",e?.message||"تأیید خرید انجام نشد.");}finally{setBillingBusy(false);}};
  const restorePurchases=async()=>{if(!authUser)return;setBillingBusy(true);setAccessError("");try{if(!bazaarConnected){await CafeBilling.connect(null);bazaarConnected=true;}const purchases=await CafeBilling.getPurchasedProducts();let restored=0;for(const purchase of purchases){const product=PLAN_PRODUCTS[purchase.productId];if(!product)continue;await signedAccountAction(authUser,"verifyPurchase",{productId:purchase.productId,purchaseToken:purchase.purchaseToken,orderId:purchase.orderId});if(product.consume)await CafeBilling.consumeProduct(purchase.purchaseToken);restored++;}await refreshAccess();Alert.alert("بازیابی خرید",restored?"خریدهای معتبر بررسی شدند.":"خرید تأییدنشده‌ای برای بازیابی پیدا نشد.");}catch(e){setAccessError(e?.message||"بازیابی خرید انجام نشد.");Alert.alert("بازیابی خرید",e?.message||"عملیات بازیابی ناموفق بود.");}finally{setBillingBusy(false);}};
- const logout=async()=>{try{await appwriteAccount.deleteSession({sessionId:"current"});}catch(e){}try{await CafeBilling.disconnect();}catch(e){}bazaarConnected=false;setAuthUser(null);setEntitlement(null);setAccessError("");setTab("خانه");};
+ const logout=async()=>{setTab("خانه");Alert.alert("نشست محفوظ است","برای جلوگیری از درخواست مجدد پیامک، نشست این دستگاه حفظ شد.");};
  const persist=async next=>{setCases(next);try{await AsyncStorage.setItem(STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره‌سازی محلی انجام نشد.");}};
  const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};
  const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
