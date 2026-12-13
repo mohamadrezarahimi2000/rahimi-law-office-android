@@ -135,7 +135,7 @@ export default async ({ req, res, log, error }) => {
   try {
     if (req.method !== "POST") return res.json({ ok: false, code: "METHOD_NOT_ALLOWED" }, 405);
 
-    const userJwt = req.headers["x-appwrite-user-jwt"];
+    const userJwt = req.headers["x-vakiltime-user-jwt"];
     const apiKey = req.headers["x-appwrite-key"] || process.env.APPWRITE_FUNCTION_API_KEY;
     if (!userJwt || !apiKey) {
       return res.json({ ok: false, code: "AUTH_REQUIRED", message: "ورود به حساب کاربری الزامی است." }, 401);
