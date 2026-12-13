@@ -10,7 +10,7 @@ const TABLES = {
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
-const TRIAL_MS = 90 * 24 * 60 * 60 * 1000;
+const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
 
 async function api(path, method, headers, body) {
   const response = await fetch(ENDPOINT + path, {
@@ -367,7 +367,7 @@ export default async ({ req, res, log, error }) => {
         ok: true,
         active: paidActive || trialActive,
         entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
-        plan: paidActive ? sub.plan : trialActive ? "trial-90-days" : null,
+        plan: paidActive ? sub.plan : trialActive ? "trial-30-days" : null,
         permanent: paidActive && sub.permanent === true,
         expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
       }, 200);
@@ -378,7 +378,14 @@ export default async ({ req, res, log, error }) => {
       const productId = String(input.productId || "");
       const purchaseToken = String(input.purchaseToken || "");
       const orderId = String(input.orderId || "");
-      const product = products[productId];
+      const planCatalog = {
+        vakiltime_monthly: { plan: "monthly", durationDays: 30, permanent: false },
+        vakiltime_quarterly: { plan: "quarterly", durationDays: 90, permanent: false },
+        vakiltime_yearly: { plan: "yearly", durationDays: 365, permanent: false },
+      };
+      const product = planCatalog[productId] && products[productId]
+        ? { ...products[productId], ...planCatalog[productId] }
+        : null;
       if (!product || !purchaseToken || !orderId) {
         return res.json({ ok: false, code: "PURCHASE_DATA_INCOMPLETE" }, 400);
       }
