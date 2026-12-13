@@ -21,8 +21,16 @@
       ]
     },
     "plugins": [
-      ["expo-notifications", {"defaultChannel": "case-reminders"}]
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "case-reminders"
+        }
+      ],
+      "./plugins/with-vakiltime-billing.js"
     ],
-    "extra": {"eas": {}}
+    "extra": {
+      "eas": {}
+    }
   }
 }
