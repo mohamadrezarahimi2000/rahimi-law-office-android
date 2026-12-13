@@ -93,7 +93,7 @@ class CafeBillingModule : Module() {
       } else {
         billing.getSubscribedProducts {
           querySucceed { items -> promise.resolve(items.map { it.toMap() }) }
-          queryFailed { throwable -> promise.reject("BAZAAR_QUERY_FAILED", throwable.message ?: "Subscription query failed.", throwable) }
+          queryFailed { throwable -> promise.reject("BAZAAR_QUERY_FAILED", throwable.message ?: "Purchase query failed.", throwable) }
         }
       }
     }
@@ -114,14 +114,26 @@ class CafeBillingModule : Module() {
     if (subscription) {
       billing.subscribeProduct(activity.activityResultRegistry, request) {
         purchaseSucceed { info -> promise.resolve(info.toMap()) }
-        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.", null) }
+        purchaseCanceled {
+          promise.reject(
+            code = "PURCHASE_CANCELLED",
+            message = "Purchase was cancelled by the user.",
+            cause = null
+          )
+        }
         purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
         failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
       }
     } else {
       billing.purchaseProduct(activity.activityResultRegistry, request) {
         purchaseSucceed { info -> promise.resolve(info.toMap()) }
-        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.", null) }
+        purchaseCanceled {
+          promise.reject(
+            code = "PURCHASE_CANCELLED",
+            message = "Purchase was cancelled by the user.",
+            cause = null
+          )
+        }
         purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
         failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
       }
