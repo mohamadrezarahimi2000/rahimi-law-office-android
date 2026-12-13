@@ -1,264 +1,368 @@
 import crypto from "node:crypto";
-import { Account, Client, Databases, ID, Query } from "node-appwrite";
 
-const json = (res, status, body) => res.json(body, status);
-const required = (...names) => {
-  const missing = names.filter((name) => !process.env[name]);
-  if (missing.length) throw new Error("Missing server configuration: " + missing.join(", "));
+const PROJECT_ID = process.env.APPWRITE_FUNCTION_PROJECT_ID || "6b1e529e0034b9a0039f";
+const ENDPOINT = process.env.APPWRITE_FUNCTION_API_ENDPOINT || "https://fra.cloud.appwrite.io/v1";
+const DB = "dastyar_accounts";
+const TABLES = {
+  devices: "account_devices",
+  challenges: "vakiltime_challenges",
+  subscriptions: "vakiltime_subscriptions",
+  payments: "vakiltime_payments",
 };
-const b64 = (value) => Buffer.from(value || "", "base64");
+const TRIAL_MS = 10 * 24 * 60 * 60 * 1000;
+
+const respond = (res, status, body) => res.json(body, status);
+const sha256 = (value) => crypto.createHash("sha256").update(value).digest("hex");
+const safeDate = (value) => value ? Date.parse(value) : NaN;
+
+async function api(path, method, headers, body) {
+  const response = await fetch(ENDPOINT + path, {
+    method,
+    headers,
+    ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+  });
+  const raw = await response.text();
+  let parsed = {};
+  try { parsed = raw ? JSON.parse(raw) : {}; } catch { parsed = { message: raw }; }
+  if (!response.ok) {
+    const err = new Error(parsed.message || `Appwrite request failed (${response.status})`);
+    err.status = response.status;
+    err.payload = parsed;
+    throw err;
+  }
+  return parsed;
+}
 
 function verifySignature(publicKeyPem, message, signature) {
   try {
-    return crypto.verify("sha256", Buffer.from(message, "utf8"), publicKeyPem, b64(signature));
+    return crypto.verify(
+      "sha256",
+      Buffer.from(message, "utf8"),
+      publicKeyPem,
+      Buffer.from(signature, "base64")
+    );
   } catch {
     return false;
   }
 }
 
-function stableRequestMessage({ challengeId, nonce, userId, deviceId, timestamp, action }) {
+function signedMessage(action, challengeId, nonce, userId, deviceId, timestamp) {
   return [action, challengeId, nonce, userId, deviceId, String(timestamp)].join(".");
 }
 
-async function bazaarAccessToken() {
-  required("BAZAAR_CLIENT_ID", "BAZAAR_CLIENT_SECRET", "BAZAAR_REFRESH_TOKEN");
+async function getRow(table, rowId, headers) {
+  try {
+    return await api(`/tablesdb/${DB}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "GET", headers);
+  } catch (e) {
+    if (e.status === 404) return null;
+    throw e;
+  }
+}
+
+async function createRow(table, rowId, data, headers) {
+  return api(`/tablesdb/${DB}/tables/${table}/rows`, "POST", headers, {
+    rowId, data, permissions: [],
+  });
+}
+
+async function patchRow(table, rowId, data, headers) {
+  return api(`/tablesdb/${DB}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "PATCH", headers, { data });
+}
+
+async function issueChallenge(userId, action, headers, res) {
+  const allowed = ["registerDevice", "checkSubscription", "startTrial", "verifyPurchase"];
+  if (!allowed.includes(action)) return respond(res, 400, { ok: false, error: "Unsupported challenge action." });
+  const challengeId = crypto.randomBytes(18).toString("hex");
+  const nonce = crypto.randomBytes(32).toString("base64url");
+  const expiresAt = new Date(Date.now() + 120000).toISOString();
+  await createRow(TABLES.challenges, challengeId, {
+    user_id: userId, nonce, expires_at: expiresAt, action,
+  }, headers);
+  return respond(res, 200, { ok: true, challengeId, nonce, action, expiresAt });
+}
+
+async function validateBazaarInApp({ productId, purchaseToken }) {
+  const required = ["BAZAAR_CLIENT_ID", "BAZAAR_CLIENT_SECRET", "BAZAAR_REFRESH_TOKEN"];
+  const missing = required.filter((key) => !process.env[key]);
+  if (missing.length) throw new Error("Cafe Bazaar Developer API credentials are not configured.");
+
   const form = new URLSearchParams({
     grant_type: "refresh_token",
     client_id: process.env.BAZAAR_CLIENT_ID,
     client_secret: process.env.BAZAAR_CLIENT_SECRET,
     refresh_token: process.env.BAZAAR_REFRESH_TOKEN,
   });
-  const response = await fetch("https://pardakht.cafebazaar.ir/devapi/v2/auth/token/", {
+  const tokenResponse = await fetch("https://pardakht.cafebazaar.ir/devapi/v2/auth/token/", {
     method: "POST",
     headers: { "content-type": "application/x-www-form-urlencoded" },
     body: form,
   });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.access_token) {
-    throw new Error("Cafe Bazaar token exchange failed: " + (data.error_description || data.error || response.status));
+  const tokenData = await tokenResponse.json().catch(() => ({}));
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error("Cafe Bazaar access-token exchange failed.");
   }
-  return data.access_token;
+
+  const pkg = encodeURIComponent(process.env.APP_PACKAGE_NAME || "ir.rahimivakil1.lawoffice");
+  const sku = encodeURIComponent(productId);
+  const token = encodeURIComponent(purchaseToken);
+  const url = `https://pardakht.cafebazaar.ir/devapi/v2/api/validate/${pkg}/inapp/${sku}/purchases/${token}/?access_token=${encodeURIComponent(tokenData.access_token)}`;
+  const verifyResponse = await fetch(url, { headers: { accept: "application/json" } });
+  const purchase = await verifyResponse.json().catch(() => ({}));
+  if (!verifyResponse.ok || purchase.error || purchase.error_description || Number(purchase.purchaseState) !== 0) {
+    throw new Error("Cafe Bazaar did not confirm a completed, non-refunded purchase.");
+  }
+  return purchase;
 }
 
-async function validateBazaarPurchase({ product, purchaseToken, packageName }) {
-  const accessToken = await bazaarAccessToken();
-  const encodedPackage = encodeURIComponent(packageName);
-  const encodedSku = encodeURIComponent(product.sku);
-  const encodedToken = encodeURIComponent(purchaseToken);
-  const path = product.kind === "subscription"
-    ? `/devapi/v2/api/applications/${encodedPackage}/subscriptions/${encodedSku}/purchases/${encodedToken}/`
-    : `/devapi/v2/api/validate/${encodedPackage}/inapp/${encodedSku}/purchases/${encodedToken}/`;
-  const response = await fetch("https://pardakht.cafebazaar.ir" + path, {
-    headers: { authorization: "Bearer " + accessToken },
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || data.error || data.error_description || data.purchaseState === "REFUNDED" || data.purchased === false) {
-    throw new Error("Cafe Bazaar rejected purchase validation.");
-  }
-  return data;
-}
-
-function verifiedExpiry(product, bazaarResult, now) {
-  if (product.permanent === true) return null;
-  if (product.kind === "subscription") {
-    const raw = bazaarResult.expirationTime ?? bazaarResult.endTime ?? bazaarResult.expiryTime;
-    const millis = typeof raw === "number" ? raw : Number(raw);
-    if (!Number.isFinite(millis) || millis <= now) {
-      throw new Error("Bazaar subscription response has no valid future expiration.");
-    }
-    return new Date(millis).toISOString();
-  }
+function calculateEntitlement(product, existing, now) {
+  if (product.permanent === true) return { permanent: true, expiresAt: null };
   const days = Number(product.durationDays);
-  if (!Number.isInteger(days) || days < 1 || days > 36500) {
-    throw new Error("In-app product duration is not configured.");
+  if (!Number.isInteger(days) || days < 1 || days > 3650) {
+    throw new Error("The product duration is not configured correctly.");
   }
-  return new Date(now + days * 86400000).toISOString();
+  const oldExpiry = existing && existing.permanent !== true ? safeDate(existing.expires_at) : NaN;
+  const base = Number.isFinite(oldExpiry) && oldExpiry > now ? oldExpiry : now;
+  return { permanent: false, expiresAt: new Date(base + days * 86400000).toISOString() };
 }
 
 export default async ({ req, res, log, error }) => {
   try {
-    required(
-      "APPWRITE_FUNCTION_API_ENDPOINT",
-      "APPWRITE_FUNCTION_PROJECT_ID",
-      "APPWRITE_FUNCTION_API_KEY",
-      "DATABASE_ID",
-      "DEVICES_COLLECTION_ID",
-      "CHALLENGES_COLLECTION_ID",
-      "SUBSCRIPTIONS_COLLECTION_ID",
-      "PAYMENTS_COLLECTION_ID",
-      "APP_PACKAGE_NAME",
-      "BAZAAR_PRODUCTS_JSON"
-    );
+    if (req.method !== "POST") return respond(res, 405, { ok: false, error: "POST required." });
 
     const userJwt = req.headers["x-appwrite-user-jwt"];
-    if (!userJwt) return json(res, 401, { ok: false, error: "Authentication required." });
+    const apiKey = process.env.APPWRITE_FUNCTION_API_KEY || req.headers["x-appwrite-key"];
+    if (!userJwt || !apiKey) return respond(res, 401, { ok: false, error: "Authenticated Appwrite session required." });
 
-    const userClient = new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
-      .setJWT(userJwt);
-    const account = new Account(userClient);
-    const user = await account.get();
+    const identity = await api("/account", "GET", {
+      "X-Appwrite-Project": PROJECT_ID,
+      "X-Appwrite-JWT": userJwt,
+    });
+    const userId = identity.$id;
+    if (!userId) return respond(res, 401, { ok: false, error: "Invalid Appwrite session." });
 
-    const adminClient = new Client()
-      .setEndpoint(process.env.APPWRITE_FUNCTION_API_ENDPOINT)
-      .setProject(process.env.APPWRITE_FUNCTION_PROJECT_ID)
-      .setKey(process.env.APPWRITE_FUNCTION_API_KEY);
-    const db = new Databases(adminClient);
-    const databaseId = process.env.DATABASE_ID;
-    const collections = {
-      devices: process.env.DEVICES_COLLECTION_ID,
-      challenges: process.env.CHALLENGES_COLLECTION_ID,
-      subscriptions: process.env.SUBSCRIPTIONS_COLLECTION_ID,
-      payments: process.env.PAYMENTS_COLLECTION_ID,
+    const adminHeaders = {
+      "X-Appwrite-Project": PROJECT_ID,
+      "X-Appwrite-Key": apiKey,
+      "Content-Type": "application/json",
     };
-
     const body = req.bodyJson || {};
-    const action = body.action;
-    const now = Date.now();
+    const action = String(body.action || "");
 
     if (action === "issueChallenge") {
-      const nonce = crypto.randomBytes(32).toString("base64url");
-      const challengeId = ID.unique();
-      await db.createDocument(databaseId, collections.challenges, challengeId, {
-        userId: user.$id,
-        nonce,
-        expiresAt: new Date(now + 120000).toISOString(),
-        usedAt: "",
-      });
-      return json(res, 200, { ok: true, challengeId, nonce, expiresAt: new Date(now + 120000).toISOString() });
+      return await issueChallenge(userId, String(body.forAction || ""), adminHeaders, res);
     }
 
-    if (action === "registerDevice" || action === "checkSubscription" || action === "verifyPurchase") {
-      const { challengeId, deviceId, timestamp, signature } = body;
-      if (!challengeId || !deviceId || !timestamp || !signature) {
-        return json(res, 400, { ok: false, error: "Signed device request is incomplete." });
-      }
-      const ts = Number(timestamp);
-      if (!Number.isFinite(ts) || Math.abs(now - ts) > 120000) {
-        return json(res, 401, { ok: false, error: "Request timestamp is outside the allowed window." });
-      }
-      const challenge = await db.getDocument(databaseId, collections.challenges, challengeId);
-      if (challenge.userId !== user.$id || challenge.usedAt || Date.parse(challenge.expiresAt) < now) {
-        return json(res, 401, { ok: false, error: "Challenge is invalid or expired." });
-      }
+    const challengeId = String(body.challengeId || "");
+    const deviceId = String(body.deviceId || "");
+    const timestamp = Number(body.timestamp);
+    const signature = String(body.signature || "");
+    if (!challengeId || !deviceId || deviceId.length > 128 || !Number.isFinite(timestamp) || !signature) {
+      return respond(res, 400, { ok: false, error: "Signed request is incomplete." });
+    }
+    const now = Date.now();
+    if (Math.abs(now - timestamp) > 120000) {
+      return respond(res, 401, { ok: false, error: "Signed request timestamp expired." });
+    }
 
-      let publicKeyPem = body.publicKeyPem;
-      if (action !== "registerDevice") {
-        const device = await db.getDocument(databaseId, collections.devices, deviceId);
-        if (device.userId !== user.$id || device.status !== "active") {
-          return json(res, 403, { ok: false, error: "Device is not authorized." });
-        }
-        publicKeyPem = device.publicKeyPem;
-      }
-      const message = stableRequestMessage({
-        action, challengeId, nonce: challenge.nonce, userId: user.$id, deviceId, timestamp: ts, action,
-      });
-      if (!verifySignature(publicKeyPem, message, signature)) {
-        return json(res, 401, { ok: false, error: "Device signature is invalid." });
-      }
-      await db.updateDocument(databaseId, collections.challenges, challengeId, { usedAt: new Date(now).toISOString() });
+    const challenge = await getRow(TABLES.challenges, challengeId, adminHeaders);
+    const challengeData = challenge?.data || {};
+    if (
+      !challenge ||
+      challengeData.user_id !== userId ||
+      challengeData.action !== action ||
+      challengeData.used_at ||
+      safeDate(challengeData.expires_at) < now
+    ) {
+      return respond(res, 401, { ok: false, error: "Challenge is invalid, expired, or already used." });
+    }
 
-      if (action === "registerDevice") {
-        if (!publicKeyPem?.includes("BEGIN PUBLIC KEY")) {
-          return json(res, 400, { ok: false, error: "A valid public key is required." });
-        }
-        const maxDevices = Math.max(1, Math.min(5, Number(process.env.MAX_DEVICES_PER_USER || 1)));
-        const existing = await db.listDocuments(databaseId, collections.devices, [
-          Query.equal("userId", user.$id),
-          Query.equal("status", "active"),
-          Query.limit(100),
-        ]);
-        const already = existing.documents.find((item) => item.deviceId === deviceId);
-        if (!already && existing.documents.length >= maxDevices) {
-          return json(res, 403, { ok: false, error: "Device limit reached." });
-        }
-        const deviceDocumentId = already?.$id || deviceId;
-        const data = {
-          userId: user.$id,
-          deviceId,
-          publicKeyPem,
-          status: "active",
-          hardwareBacked: body.hardwareBacked === true,
-          attestationStatus: Array.isArray(body.attestationChain) && body.attestationChain.length ? "pending-server-verification" : "unavailable",
-          lastSeenAt: new Date(now).toISOString(),
-        };
-        if (already) await db.updateDocument(databaseId, collections.devices, deviceDocumentId, data);
-        else await db.createDocument(databaseId, collections.devices, deviceDocumentId, data);
-        return json(res, 200, { ok: true, deviceId, attestationStatus: data.attestationStatus, hardwareBacked: data.hardwareBacked });
-      }
+    const deviceRow = await getRow(TABLES.devices, userId, adminHeaders);
+    const deviceData = deviceRow?.data || {};
+    let publicKeyPem = deviceData.public_key_pem || "";
 
-      if (action === "checkSubscription") {
-        const rows = await db.listDocuments(databaseId, collections.subscriptions, [
-          Query.equal("userId", user.$id),
-          Query.equal("status", "active"),
-          Query.limit(20),
-        ]);
-        const active = rows.documents
-          .filter((item) => item.permanent === true || (item.expiresAt && Date.parse(item.expiresAt) > now))
-          .sort((a, b) => Number(b.permanent) - Number(a.permanent) || Date.parse(b.expiresAt || 0) - Date.parse(a.expiresAt || 0))[0];
-        await db.updateDocument(databaseId, collections.devices, deviceId, { lastSeenAt: new Date(now).toISOString() });
-        return json(res, 200, { ok: true, active: Boolean(active), plan: active?.plan || null, permanent: active?.permanent || false, expiresAt: active?.expiresAt || null });
+    if (action === "registerDevice") {
+      publicKeyPem = String(body.publicKeyPem || "");
+      if (!publicKeyPem.includes("BEGIN PUBLIC KEY")) {
+        return respond(res, 400, { ok: false, error: "Valid device public key required." });
       }
+    } else {
+      if (!deviceRow || deviceData.status !== "active" || !publicKeyPem) {
+        return respond(res, 403, { ok: false, error: "Device is not registered for this account." });
+      }
+    }
 
-      if (action === "verifyPurchase") {
-        const products = JSON.parse(process.env.BAZAAR_PRODUCTS_JSON);
-        const product = products[body.productId];
-        if (!product || !body.purchaseToken || !body.orderId) {
-          return json(res, 400, { ok: false, error: "Unknown product or incomplete purchase data." });
-        }
-        const paymentId = crypto.createHash("sha256").update(String(body.orderId)).digest("hex").slice(0, 36);
+    const expectedMessage = signedMessage(action, challengeId, challengeData.nonce, userId, deviceId, timestamp);
+    if (!verifySignature(publicKeyPem, expectedMessage, signature)) {
+      return respond(res, 401, { ok: false, error: "Device signature verification failed." });
+    }
+
+    // Consume the nonce before processing the requested operation.
+    await patchRow(TABLES.challenges, challengeId, { used_at: new Date(now).toISOString() }, adminHeaders);
+
+    const deviceHash = sha256(`${PROJECT_ID}:${deviceId}`);
+
+    if (action === "registerDevice") {
+      if (deviceRow && deviceData.device_id !== deviceHash) {
+        return respond(res, 403, { ok: false, error: "This account is already bound to another device." });
+      }
+      if (deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem) {
+        return respond(res, 403, { ok: false, error: "A registered device key cannot be silently replaced." });
+      }
+      const update = {
+        user_id: userId,
+        device_id: deviceHash,
+        public_key_pem: publicKeyPem,
+        hardware_backed: body.hardwareBacked === true,
+        attestation_status: Array.isArray(body.attestationChain) && body.attestationChain.length ? "pending-server-verification" : "unverified",
+        last_seen_at: new Date(now).toISOString(),
+        status: "active",
+      };
+      if (deviceRow) await patchRow(TABLES.devices, userId, update, adminHeaders);
+      else {
         try {
-          const old = await db.getDocument(databaseId, collections.payments, paymentId);
-          if (old.userId !== user.$id || old.productId !== body.productId) {
-            return json(res, 409, { ok: false, error: "This order is already associated with another account or product." });
+          await createRow(TABLES.devices, userId, update, adminHeaders);
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          const winner = await getRow(TABLES.devices, userId, adminHeaders);
+          if (!winner || winner.data?.device_id !== deviceHash || winner.data?.public_key_pem !== publicKeyPem) {
+            return respond(res, 403, { ok: false, error: "Account device registration conflict." });
           }
-          return json(res, 200, { ok: true, alreadyProcessed: true, plan: old.plan, expiresAt: old.expiresAt || null, permanent: old.permanent === true });
-        } catch (e) {
-          if (e.code !== 404) throw e;
         }
-
-        const bazaar = await validateBazaarPurchase({
-          product,
-          purchaseToken: body.purchaseToken,
-          packageName: process.env.APP_PACKAGE_NAME,
-        });
-        const expiresAt = verifiedExpiry(product, bazaar, now);
-        const permanent = product.permanent === true;
-        const subscriptionId = user.$id;
-        const subscription = {
-          userId: user.$id,
-          plan: product.plan || body.productId,
-          status: "active",
-          permanent,
-          expiresAt: expiresAt || "",
-          source: "cafebazaar",
-          lastOrderId: String(body.orderId),
-        };
-        try {
-          await db.updateDocument(databaseId, collections.subscriptions, subscriptionId, subscription);
-        } catch (e) {
-          if (e.code !== 404) throw e;
-          await db.createDocument(databaseId, collections.subscriptions, subscriptionId, subscription);
-        }
-        await db.createDocument(databaseId, collections.payments, paymentId, {
-          userId: user.$id,
-          deviceId,
-          orderId: String(body.orderId),
-          productId: body.productId,
-          plan: subscription.plan,
-          permanent,
-          expiresAt: expiresAt || "",
-          verifiedAt: new Date(now).toISOString(),
-          source: "cafebazaar",
-        });
-        return json(res, 200, { ok: true, plan: subscription.plan, permanent, expiresAt });
       }
+      return respond(res, 200, {
+        ok: true,
+        deviceBound: true,
+        hardwareBacked: update.hardware_backed,
+        attestationStatus: update.attestation_status,
+        attestationVerified: false,
+      });
     }
 
-    return json(res, 400, { ok: false, error: "Unsupported action." });
+    if (!deviceRow || deviceData.device_id !== deviceHash || deviceData.status !== "active") {
+      return respond(res, 403, { ok: false, error: "This account is not authorized on this device." });
+    }
+    await patchRow(TABLES.devices, userId, { last_seen_at: new Date(now).toISOString() }, adminHeaders);
+
+    if (action === "startTrial") {
+      if (!deviceData.trial_started_at) {
+        const start = new Date(now);
+        const end = new Date(now + TRIAL_MS);
+        await patchRow(TABLES.devices, userId, {
+          trial_started_at: start.toISOString(),
+          trial_ends_at: end.toISOString(),
+        }, adminHeaders);
+        return respond(res, 200, { ok: true, trialActive: true, trialEndsAt: end.toISOString() });
+      }
+      const trialActive = safeDate(deviceData.trial_ends_at) > now;
+      return respond(res, 200, {
+        ok: true,
+        trialActive,
+        trialStartedAt: deviceData.trial_started_at,
+        trialEndsAt: deviceData.trial_ends_at || null,
+      });
+    }
+
+    if (action === "checkSubscription") {
+      const subscription = await getRow(TABLES.subscriptions, userId, adminHeaders);
+      const sub = subscription?.data || {};
+      const paidActive = sub.status === "active" && (
+        sub.permanent === true || safeDate(sub.expires_at) > now
+      );
+      const trialActive = safeDate(deviceData.trial_ends_at) > now;
+      return respond(res, 200, {
+        ok: true,
+        active: paidActive || trialActive,
+        entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
+        plan: paidActive ? sub.plan : trialActive ? "trial-10-days" : null,
+        permanent: paidActive && sub.permanent === true,
+        expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
+      });
+    }
+
+    if (action === "verifyPurchase") {
+      const products = JSON.parse(process.env.BAZAAR_PRODUCTS_JSON || "{}");
+      const productId = String(body.productId || "");
+      const purchaseToken = String(body.purchaseToken || "");
+      const orderId = String(body.orderId || "");
+      const product = products[productId];
+      if (!product || !purchaseToken || !orderId) {
+        return respond(res, 400, { ok: false, error: "Unknown SKU or incomplete purchase receipt." });
+      }
+      const paymentId = sha256(orderId).slice(0, 36);
+      const oldPayment = await getRow(TABLES.payments, paymentId, adminHeaders);
+      if (oldPayment) {
+        const old = oldPayment.data || {};
+        if (old.user_id !== userId || old.product_id !== productId) {
+          return respond(res, 409, { ok: false, error: "This order is already associated with another account." });
+        }
+        if (old.status === "verified") {
+          return respond(res, 200, { ok: true, alreadyProcessed: true, plan: old.plan, expiresAt: old.expires_at || null, permanent: old.permanent === true });
+        }
+        const current = await getRow(TABLES.subscriptions, userId, adminHeaders);
+        if (current?.data?.last_order_id === orderId) {
+          await patchRow(TABLES.payments, paymentId, { status: "verified" }, adminHeaders);
+          return respond(res, 200, { ok: true, alreadyProcessed: true, plan: current.data.plan, expiresAt: current.data.expires_at || null, permanent: current.data.permanent === true });
+        }
+        return respond(res, 409, { ok: false, error: "This order is already being processed. Retry shortly." });
+      }
+
+      const bazaar = await validateBazaarInApp({ productId, purchaseToken });
+      if (bazaar.orderId && String(bazaar.orderId) !== orderId) {
+        return respond(res, 409, { ok: false, error: "Order ID does not match the validated receipt." });
+      }
+
+      const current = await getRow(TABLES.subscriptions, userId, adminHeaders);
+      const entitlement = calculateEntitlement(product, current?.data || null, now);
+      const plan = String(product.plan || productId);
+      const paymentData = {
+        user_id: userId,
+        device_id: deviceHash,
+        order_id: orderId,
+        product_id: productId,
+        plan,
+        permanent: entitlement.permanent,
+        expires_at: entitlement.expiresAt || null,
+        verified_at: new Date(now).toISOString(),
+        source: "cafebazaar",
+        status: "pending",
+      };
+
+      try {
+        await createRow(TABLES.payments, paymentId, paymentData, adminHeaders);
+      } catch (e) {
+        if (e.status === 409) return respond(res, 409, { ok: false, error: "Duplicate order; refresh entitlement status." });
+        throw e;
+      }
+
+      const subscriptionData = {
+        user_id: userId,
+        plan,
+        status: "active",
+        permanent: entitlement.permanent,
+        expires_at: entitlement.expiresAt,
+        source: "cafebazaar",
+        last_order_id: orderId,
+      };
+      if (current) await patchRow(TABLES.subscriptions, userId, subscriptionData, adminHeaders);
+      else {
+        try {
+          await createRow(TABLES.subscriptions, userId, subscriptionData, adminHeaders);
+        } catch (e) {
+          if (e.status !== 409) throw e;
+          const latest = await getRow(TABLES.subscriptions, userId, adminHeaders);
+          if (latest?.data?.last_order_id !== orderId) throw e;
+        }
+      }
+      await patchRow(TABLES.payments, paymentId, { status: "verified" }, adminHeaders);
+      return respond(res, 200, { ok: true, plan, permanent: entitlement.permanent, expiresAt: entitlement.expiresAt });
+    }
+
+    return respond(res, 400, { ok: false, error: "Unsupported action." });
   } catch (e) {
     error(e?.stack || String(e));
-    return json(res, 500, { ok: false, error: "Subscription service failed." });
+    return respond(res, e.status === 401 ? 401 : 500, {
+      ok: false,
+      error: "Subscription service failed. Check server configuration and execution logs.",
+    });
   }
 };
