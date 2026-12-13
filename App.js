@@ -26,6 +26,9 @@ const AI_STORE="rahimi_ai_history_v1";
 let bazaarConnected = false;
 const PLAN_PRODUCTS = {
   vakiltime_quarterly: { consume: true },
+  // Legacy product identifiers remain recognized only for restoring historical purchases.
+  vakiltime_monthly: { consume: true },
+  vakiltime_lifetime: { consume: false },
 };
 function hearingDateParts(value){
  const parsed=parseJalaliDate(value);
