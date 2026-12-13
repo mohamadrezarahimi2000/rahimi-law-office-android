@@ -3,12 +3,11 @@ import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet
 
 const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B" };
 const PLANS = [
-  { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
-  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_lifetime", title: "اشتراک دائمی", price: "۴۰۰٬۰۰۰ تومان", note: "دسترسی دائمی برای حساب ثبت‌شده" },
+  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۲۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
+  { id: "vakiltime_annual_pending", title: "اشتراک یک‌ساله", price: "۳۵۰٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ شناسه محصول بازار هنوز باید ثبت شود", unavailable: true },
 ];
 
-export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onLogout, locked = false }) {
+export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
   const active = entitlement?.active;
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
@@ -32,8 +31,8 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
         <Text style={styles.note}>{plan.note}</Text>
-        <TouchableOpacity disabled={busy || loading || entitlement?.permanent} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent) && { opacity: 0.55 }]}>
-          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{entitlement?.permanent ? "اشتراک دائمی فعال است" : "خرید از کافه‌بازار"}</Text>}
+        <TouchableOpacity disabled={busy || loading || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
+          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{plan.unavailable ? "در انتظار ثبت محصول در کافه‌بازار" : "خرید از کافه‌بازار"}</Text>}
         </TouchableOpacity>
       </View>)}
       {!!error && <Text style={styles.error}>{error}</Text>}
