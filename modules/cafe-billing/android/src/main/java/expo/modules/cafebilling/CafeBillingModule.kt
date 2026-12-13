@@ -12,6 +12,7 @@ import ir.cafebazaar.poolakey.request.PurchaseRequest
 class CafeBillingModule : Module() {
   @Volatile private var payment: Payment? = null
   @Volatile private var connected = false
+  @Volatile private var disconnectAction: (() -> Unit)? = null
 
   override fun definition() = ModuleDefinition {
     Name("CafeBilling")
@@ -22,7 +23,7 @@ class CafeBillingModule : Module() {
         val security = if (rsaPublicKey.isNullOrBlank()) SecurityCheck.Disable else SecurityCheck.Enable(rsaPublicKey)
         val instance = Payment(context, PaymentConfiguration(localSecurityCheck = security))
         payment = instance
-        instance.connect {
+        val activeConnection = instance.connect {
           connectionSucceed {
             connected = true
             promise.resolve(true)
@@ -35,6 +36,7 @@ class CafeBillingModule : Module() {
             connected = false
           }
         }
+        disconnectAction = { activeConnection.disconnect() }
       } catch (e: Exception) {
         promise.reject("BAZAAR_CONNECT_FAILED", e.message ?: "Cafe Bazaar connection failed.", e)
       }
@@ -42,6 +44,8 @@ class CafeBillingModule : Module() {
 
     AsyncFunction("disconnect") {
       try {
+        disconnectAction?.invoke()
+        disconnectAction = null
         payment = null
         connected = false
         true
@@ -95,14 +99,21 @@ class CafeBillingModule : Module() {
       return
     }
     val request = PurchaseRequest(productId = productId, payload = payload)
-    val callback: (ir.cafebazaar.poolakey.callback.PurchaseCallback.() -> Unit) = {
-      purchaseSucceed { info -> promise.resolve(info.toMap()) }
-      purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.") }
-      purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
-      failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
+    if (subscription) {
+      billing.subscribeProduct(activity.activityResultRegistry, request) {
+        purchaseSucceed { info -> promise.resolve(info.toMap()) }
+        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.") }
+        purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
+        failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
+      }
+    } else {
+      billing.purchaseProduct(activity.activityResultRegistry, request) {
+        purchaseSucceed { info -> promise.resolve(info.toMap()) }
+        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.") }
+        purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
+        failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
+      }
     }
-    if (subscription) billing.subscribeProduct(activity.activityResultRegistry, request, callback)
-    else billing.purchaseProduct(activity.activityResultRegistry, request, callback)
   }
 
   private fun ir.cafebazaar.poolakey.entity.PurchaseInfo.toMap(): Map<String, Any?> = mapOf(
