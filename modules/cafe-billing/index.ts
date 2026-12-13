@@ -17,6 +17,7 @@ type CafeBillingNative = {
   disconnect(): Promise<boolean>;
   purchaseProduct(productId: string, payload: string): Promise<BazaarPurchase>;
   subscribeProduct(productId: string, payload: string): Promise<BazaarPurchase>;
+  consumeProduct(purchaseToken: string): Promise<boolean>;
   getPurchasedProducts(): Promise<BazaarPurchase[]>;
   getSubscribedProducts(): Promise<BazaarPurchase[]>;
 };
