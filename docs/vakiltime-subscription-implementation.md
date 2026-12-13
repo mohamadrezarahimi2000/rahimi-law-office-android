@@ -39,7 +39,7 @@ The new tables use row security and no client permissions. The Function writes t
 - `status` and `start_trial`: retained for backward compatibility with the earlier account-control client.
 - `issueChallenge`: authenticated user obtains a short-lived nonce for a specific action.
 - `registerDevice`: verifies a signature from the Android Keystore private key, then binds the account to that public key and device hash.
-- `startTrial`: starts the 10-day trial only once.
+- ``startTrial`: starts the 30-day free trial immediately after registration, only once per account.
 - `checkSubscription`: checks paid entitlement or trial using server time.
 - `verifyPurchase`: checks the purchase token through Cafe Bazaar Developer API before granting entitlement.
 
@@ -56,9 +56,9 @@ The app and Appwrite environment are configured to use these product IDs:
 |---|---|---:|---|
 | `vakiltime_monthly` | Monthly | 30 days | Consumable |
 | `vakiltime_quarterly` | Quarterly | 90 days | Consumable |
-| `vakiltime_lifetime` | Lifetime | Permanent | Non-consumable |
+| `vakiltime_yearly` | Yearly | 365 days | Consumable |
 
-These IDs must be created exactly in the Cafe Bazaar developer panel. Time-limited plans are one-time in-app consumable products; each successful purchase adds 30 or 90 days to the existing expiry. The permanent product is non-consumable. Displayed prices are 80,000, 150,000 and 400,000 toman; the Bazaar console prices must be entered in rial.
+These IDs must be created exactly in the Cafe Bazaar developer panel. Time-limited plans are one-time in-app consumable products; each successful purchase adds the configured 30, 90 or 365 days to the existing expiry. All paid plans are consumable; there is no lifetime plan. Displayed prices are 80,000 toman (monthly), 140,000 toman (quarterly), and 399,000 toman (yearly); Bazaar console prices must be entered in rial. The lifetime plan is disabled and rejected by the backend.
 
 Appwrite currently has the product map configured, but the live Cafe Bazaar Developer API credentials are not yet present. The following must be entered as Secret Function variables after obtaining them from the Bazaar developer panel:
 - `BAZAAR_CLIENT_ID`
