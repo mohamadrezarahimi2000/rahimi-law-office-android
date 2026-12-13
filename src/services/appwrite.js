@@ -16,12 +16,16 @@ export const appwriteFunctions = new Functions(client);
 export { ID };
 
 export async function callAccountControl(payload) {
+  // Forward a short-lived, user-scoped Appwrite JWT to the function.
+  // Function execution requests do not automatically include the caller's account JWT.
+  const sessionJwt = await appwriteAccount.createJWT();
   const execution = await appwriteFunctions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
     async: false,
     xpath: "/",
     method: ExecutionMethod.POST,
+    headers: { "x-appwrite-user-jwt": sessionJwt.jwt },
   });
   let result = {};
   try {
