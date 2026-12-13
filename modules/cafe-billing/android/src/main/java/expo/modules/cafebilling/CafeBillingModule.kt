@@ -114,14 +114,14 @@ class CafeBillingModule : Module() {
     if (subscription) {
       billing.subscribeProduct(activity.activityResultRegistry, request) {
         purchaseSucceed { info -> promise.resolve(info.toMap()) }
-        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.") }
+        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.", null) }
         purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
         failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
       }
     } else {
       billing.purchaseProduct(activity.activityResultRegistry, request) {
         purchaseSucceed { info -> promise.resolve(info.toMap()) }
-        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.") }
+        purchaseCanceled { promise.reject("PURCHASE_CANCELLED", "Purchase was cancelled by the user.", null) }
         purchaseFailed { throwable -> promise.reject("PURCHASE_FAILED", throwable.message ?: "Purchase failed.", throwable) }
         failedToBeginFlow { throwable -> promise.reject("FAILED_TO_BEGIN_FLOW", throwable.message ?: "Could not start purchase.", throwable) }
       }
