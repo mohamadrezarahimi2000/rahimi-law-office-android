@@ -12,19 +12,32 @@ const client = new Client()
   .setPlatform(APPWRITE_PLATFORM);
 
 export const appwriteAccount = new Account(client);
-export const appwriteFunctions = new Functions(client);
 export { ID };
 
 export async function callAccountControl(payload) {
-  // The authenticated Appwrite client forwards the active session context.
-  // Do not override Appwrite's reserved user-JWT header.
-  const execution = await appwriteFunctions.createExecution({
+  // Create a short-lived JWT from the active account session and use a
+  // separate Functions client. Appwrite then exposes the authenticated
+  // user context to the Function as x-appwrite-user-jwt.
+  const sessionJwt = await appwriteAccount.createJWT();
+  if (!sessionJwt?.jwt) {
+    throw new Error("نشست احراز هویت‌شده برای بررسی اشتراک در دسترس نیست.");
+  }
+
+  const functionClient = new Client()
+    .setEndpoint(APPWRITE_ENDPOINT)
+    .setProject(APPWRITE_PROJECT_ID)
+    .setPlatform(APPWRITE_PLATFORM)
+    .setJWT(sessionJwt.jwt);
+  const functions = new Functions(functionClient);
+
+  const execution = await functions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
     async: false,
     xpath: "/",
     method: ExecutionMethod.POST,
   });
+
   let result = {};
   try {
     result = execution.responseBody ? JSON.parse(execution.responseBody) : {};
