@@ -4,8 +4,8 @@ import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet
 const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B" };
 const PLANS = [
   { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
-  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_lifetime", title: "اشتراک دائمی", price: "۴۰۰٬۰۰۰ تومان", note: "دسترسی دائمی با یک‌بار خرید" },
+  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۴۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
+  { id: "vakiltime_yearly", title: "اشتراک یک‌ساله", price: "۳۹۹٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ تمدید با خرید مجدد" },
 ];
 
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
@@ -20,17 +20,17 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۱۰ روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان یک‌ماهه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
-          {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
+          {false && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
         <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
         <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
       </View>
       <Text style={styles.sectionTitle}>پلن رایگان</Text>
       <View style={styles.plan}>
-        <Text style={styles.planTitle}>۱۰ روز دسترسی رایگان</Text>
-        <Text style={styles.note}>۱۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری؛ پس از ثبت‌نام فعال می‌شود.</Text>
+        <Text style={styles.planTitle}>یک ماه دسترسی رایگان</Text>
+        <Text style={styles.note}>۳۰ روز از زمان ثبت‌نام؛ بلافاصله پس از ایجاد حساب فعال می‌شود و فقط یک‌بار برای هر حساب کاربری.</Text>
       </View>
       <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
