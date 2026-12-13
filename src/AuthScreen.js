@@ -67,7 +67,7 @@ export default function AuthScreen({ onAuthenticated }) {
       <View style={styles.card}>
         <View style={styles.brandMark}><Text style={styles.markText}>⏱</Text></View>
         <Text style={styles.title}>وکیل تایم</Text>
-        <Text style={styles.subtitle}>ورود و ایجاد حساب کاربری با ایمیل</Text>
+        <Text style={styles.subtitle}>ورود و ثبت‌نام با ایمیل و رمز عبور</Text>
         {mode === "register" && (
           <TextInput
             value={name}
@@ -106,7 +106,7 @@ export default function AuthScreen({ onAuthenticated }) {
         <TouchableOpacity disabled={busy} onPress={switchMode} style={styles.secondary}>
           <Text style={styles.secondaryText}>{mode === "login" ? "حساب کاربری ندارید؟ ثبت‌نام کنید" : "قبلاً حساب ساخته‌اید؟ وارد شوید"}</Text>
         </TouchableOpacity>
-        <Text style={styles.foot}>پس از ورود، وضعیت دستگاه و اشتراک حساب بررسی می‌شود.</Text>
+        <Text style={styles.foot}>ورود به حساب با ایمیل و رمز عبور انجام می‌شود؛ پیامک برای احراز هویت لازم نیست.</Text>
       </View>
     </KeyboardAvoidingView>
   );
