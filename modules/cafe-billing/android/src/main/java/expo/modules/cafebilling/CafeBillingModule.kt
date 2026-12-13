@@ -62,6 +62,18 @@ class CafeBillingModule : Module() {
       runPurchase(productId, payload, true, promise)
     }
 
+    AsyncFunction("consumeProduct") { purchaseToken: String, promise: Promise ->
+      val billing = payment
+      if (billing == null || !connected) {
+        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before consuming a purchase.")
+      } else {
+        billing.consumeProduct(purchaseToken) {
+          consumeSucceed { promise.resolve(true) }
+          consumeFailed { throwable -> promise.reject("BAZAAR_CONSUME_FAILED", throwable.message ?: "Purchase consumption failed.", throwable) }
+        }
+      }
+    }
+
     AsyncFunction("getPurchasedProducts") { promise: Promise ->
       val billing = payment
       if (billing == null || !connected) {
