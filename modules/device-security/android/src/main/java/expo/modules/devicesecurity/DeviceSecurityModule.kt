@@ -11,7 +11,8 @@ import java.security.KeyPairGenerator
 import java.security.KeyStore
 import java.security.Signature
 import java.security.spec.ECGenParameterSpec
-import java.util.Base64
+import android.util.Base64
+import java.security.MessageDigest
 
 class DeviceSecurityModule : Module() {
   companion object {
@@ -59,14 +60,17 @@ class DeviceSecurityModule : Module() {
       val publicKey = store.getCertificate(KEY_ALIAS).publicKey
       val keyInfo = KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
         .getKeySpec(privateKey, KeyInfo::class.java)
+      val publicKeyBase64 = Base64.encodeToString(publicKey.encoded, Base64.NO_WRAP)
+      val pemBody = publicKeyBase64.chunked(64).joinToString("\n")
+      val deviceId = MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)
+        .joinToString("") { "%02x".format(it) }
       val chain = (store.getCertificateChain(KEY_ALIAS) ?: emptyArray()).map {
-        Base64.getEncoder().encodeToString(it.encoded)
+        Base64.encodeToString(it.encoded, Base64.NO_WRAP)
       }
       mapOf(
-        "publicKeyPem" to "-----BEGIN PUBLIC KEY-----\n" +
-          Base64.getMimeEncoder(64, "\n".toByteArray()).encodeToString(publicKey.encoded) +
-          "\n-----END PUBLIC KEY-----",
-        "publicKeyBase64" to Base64.getEncoder().encodeToString(publicKey.encoded),
+        "publicKeyPem" to "-----BEGIN PUBLIC KEY-----\n" + pemBody + "\n-----END PUBLIC KEY-----",
+        "publicKeyBase64" to publicKeyBase64,
+        "deviceId" to deviceId,
         "hardwareBacked" to keyInfo.isInsideSecureHardware,
         "strongBoxBacked" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && keyInfo.isStrongBoxBacked),
         "attestationChain" to chain,
@@ -93,8 +97,12 @@ class DeviceSecurityModule : Module() {
         val privateKey = store.getKey(KEY_ALIAS, null) as java.security.PrivateKey
         val info = KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
           .getKeySpec(privateKey, KeyInfo::class.java)
+        val publicKey = store.getCertificate(KEY_ALIAS).publicKey
+        val deviceId = MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)
+          .joinToString("") { "%02x".format(it) }
         mapOf(
           "registered" to true,
+          "deviceId" to deviceId,
           "hardwareBacked" to info.isInsideSecureHardware,
           "strongBoxBacked" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.isStrongBoxBacked)
         )
