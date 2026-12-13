@@ -47,12 +47,28 @@ class DeviceSecurityModule : Module() {
             generator.generateKeyPair()
             generated = true
           } catch (_: Exception) {
-            // StrongBox is optional; retry with the platform Keystore implementation.
+            // StrongBox is optional; retry using the ordinary Android Keystore.
           }
         }
         if (!generated) {
-          generator.initialize(base.setIsStrongBoxBacked(false).build())
-          generator.generateKeyPair()
+          try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) base.setIsStrongBoxBacked(false)
+            generator.initialize(base.build())
+            generator.generateKeyPair()
+            generated = true
+          } catch (attestationError: Exception) {
+            if (challengeBytes == null) throw attestationError
+            val fallback = KeyGenParameterSpec.Builder(
+              KEY_ALIAS,
+              KeyProperties.PURPOSE_SIGN or KeyProperties.PURPOSE_VERIFY
+            )
+              .setAlgorithmParameterSpec(ECGenParameterSpec("secp256r1"))
+              .setDigests(KeyProperties.DIGEST_SHA256)
+              .setUserAuthenticationRequired(false)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) fallback.setIsStrongBoxBacked(false)
+            generator.initialize(fallback.build())
+            generator.generateKeyPair()
+          }
         }
       }
 
@@ -86,7 +102,7 @@ class DeviceSecurityModule : Module() {
       val signer = Signature.getInstance("SHA256withECDSA")
       signer.initSign(privateKey)
       signer.update(payload.toByteArray(Charsets.UTF_8))
-      Base64.getEncoder().encodeToString(signer.sign())
+      Base64.encodeToString(signer.sign(), Base64.NO_WRAP)
     }
 
     AsyncFunction("getKeyStatus") {
