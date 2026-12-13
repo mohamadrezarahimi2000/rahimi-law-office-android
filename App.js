@@ -15,7 +15,8 @@ import CalendarScreen from "./src/CalendarScreen";
 import FinanceScreen from "./src/FinanceScreen";
 import SettingsScreen from "./src/SettingsScreen";
 import AIScreen from "./src/AIScreen";
-import DocumentsScreen from "./src/DocumentsScreen";\nimport JalaliDateTimeField from "./src/JalaliDateTimeField";
+import DocumentsScreen from "./src/DocumentsScreen";
+import JalaliDateTimeField from "./src/JalaliDateTimeField";
 
 const C={navy:"#14243A",navy2:"#203650",gold:"#B99A61",bg:"#F4F6F9",card:"#FFFFFF",ink:"#182536",muted:"#718096",line:"#E4E9EF",green:"#16845B",red:"#B54747",blue:"#356AA0"};
 const STORE="rahimi_cases_v2";
