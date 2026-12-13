@@ -10,7 +10,7 @@ const TABLES = {
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
-const TRIAL_MS = 10 * 24 * 60 * 60 * 1000;
+const TRIAL_MS = 90 * 24 * 60 * 60 * 1000;
 
 async function api(path, method, headers, body) {
   const response = await fetch(ENDPOINT + path, {
@@ -356,7 +356,7 @@ export default async ({ req, res, log, error }) => {
         ok: true,
         active: paidActive || trialActive,
         entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
-        plan: paidActive ? sub.plan : trialActive ? "trial-10-days" : null,
+        plan: paidActive ? sub.plan : trialActive ? "trial-90-days" : null,
         permanent: paidActive && sub.permanent === true,
         expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
       }, 200);
