@@ -1,108 +1,92 @@
-# وکیل تایم — پیاده‌سازی کنترل اشتراک و دستگاه
+# وکیل تایم — کنترل حساب، دستگاه و اشتراک
 
-## وضعیت این تغییر
-این شاخه کد اولیه ماژول Android Keystore و تابع Appwrite را اضافه می‌کند. این کد تا زمان پیکربندی شناسه پروژه، شناسه دیتابیس/کالکشن‌ها، شناسه کالاهای کافه‌بازار و اعتبارنامه Developer API قابل استقرار نهایی نیست. هیچ کلید محرمانه‌ای نباید در مخزن یا APK قرار گیرد.
+## معماری مستقرشده
+این پیاده‌سازی از همان پروژه Appwrite موجود استفاده می‌کند و Function جدیدی ایجاد نمی‌کند؛ محدودیت تعداد Functionها در پلن باعث شد تابع فعال `dastyar-account-control` توسعه داده شود تا مسیر قبلی کنترل دستگاه و دوره آزمایشی حفظ شود.
 
-## معماری
-- Android Keystore: کلید EC با منحنی secp256r1 و امضای SHA256withECDSA.
-- Appwrite Function: احراز هویت کاربر، صدور challenge یک‌بارمصرف، ثبت دستگاه، کنترل اشتراک و اعتبارسنجی خرید.
-- Cafe Bazaar Developer API: اعتبارسنجی سمت سرور با access token؛ هیچ خریدی صرفاً با پاسخ SDK گوشی فعال نمی‌شود.
-- Appwrite Database: دستگاه‌ها، challengeها، اشتراک‌ها و تراکنش‌های پرداخت.
+- Appwrite Project ID: `6b1e529e0034b9a0039f`
+- Endpoint: `https://fra.cloud.appwrite.io/v1`
+- Database: `dastyar_accounts`
+- Function: `dastyar-account-control`
+- Android package: `ir.rahimivakil1.lawoffice`
+- Runtime: Node.js 22
+- Timeout: 30 seconds
+- Function deployment currently activated after build.
+- The Android platform `vakiltime-android` is registered in the existing Appwrite project.
 
-## تنظیمات Function
-Runtime: Node.js 22 (یا نسخه پشتیبانی‌شده در پروژه Appwrite).
-Root directory: `functions/vakiltime-subscriptions`.
-Build command: `npm install`.
-Entrypoint: `src/main.js`.
+## Tables and schema
 
-متغیرهای لازم:
-- `DATABASE_ID`
-- `DEVICES_COLLECTION_ID`
-- `CHALLENGES_COLLECTION_ID`
-- `SUBSCRIPTIONS_COLLECTION_ID`
-- `PAYMENTS_COLLECTION_ID`
-- `APP_PACKAGE_NAME=ir.rahimivakil1.lawoffice`
-- `BAZAAR_CLIENT_ID` (Secret)
-- `BAZAAR_CLIENT_SECRET` (Secret)
-- `BAZAAR_REFRESH_TOKEN` (Secret)
-- `BAZAAR_PRODUCTS_JSON` (JSON map of Bazaar SKU to plan/kind/duration)
-- `MAX_DEVICES_PER_USER=1`
+### Existing `account_devices` table — extended
+Existing fields `user_id`, `device_id`, `trial_started_at`, `trial_ends_at`, and `status` are retained. Added:
+- `public_key_pem` longtext
+- `hardware_backed` boolean — remains false until the server validates attestation
+- `attestation_status` varchar
+- `last_seen_at` datetime
+- `attestation_chain` longtext
 
-نمونه ساختار `BAZAAR_PRODUCTS_JSON`:
-```json
-{
-  "sku_month": {"plan":"monthly","kind":"subscription","permanent":false},
-  "sku_quarter": {"plan":"quarterly","kind":"subscription","permanent":false},
-  "sku_lifetime": {"plan":"lifetime","kind":"inapp","permanent":true}
-}
-```
-SKUها باید عیناً با شناسه کالاهای ساخته‌شده در پنل توسعه‌دهندگان کافه‌بازار جایگزین شوند. اگر خریدهای مدت‌دار در پنل به‌صورت in-app تعریف شده‌اند، برای هر SKU مقدار `kind` را `inapp` و `durationDays` را مطابق محصول تنظیم کنید.
+### `vakiltime_challenges`
+Short-lived, single-use signed request challenges: `user_id`, `nonce`, `expires_at`, `used_at`, `action`.
 
-## ساختار کالکشن‌ها
-تمام فیلدهای زیر باید در کالکشن متناظر ساخته شوند و دسترسی نوشتن مستقیم کاربر به کالکشن‌های اشتراک/پرداخت/دستگاه بسته باشد. فقط Function با API Key سمت سرور مجاز به نوشتن است.
+### `vakiltime_subscriptions`
+One current entitlement per user: `user_id`, `plan`, `status`, `permanent`, `expires_at`, `source`, `last_order_id`.
 
-### devices
-- `userId` string, required, indexed
-- `deviceId` string, required, unique
-- `publicKeyPem` string, required
-- `status` string, required, indexed
-- `hardwareBacked` boolean
-- `attestationStatus` string
-- `lastSeenAt` datetime/string
+### `vakiltime_payments`
+Idempotent payment ledger: `user_id`, `device_id`, `order_id`, `product_id`, `plan`, `permanent`, `expires_at`, `verified_at`, `source`, `status`.
 
-### challenges
-- `userId` string, required, indexed
-- `nonce` string, required
-- `expiresAt` datetime/string, required, indexed
-- `usedAt` string
+The new tables use row security and no client permissions. The Function writes them with its server-side key. The server key is never embedded in the Android application.
 
-### subscriptions
-- `userId` string, required, unique
-- `plan` string, required
-- `status` string, required, indexed
-- `permanent` boolean
-- `expiresAt` string
-- `source` string
-- `lastOrderId` string
+## Function actions
 
-### payments
-- `userId` string, required, indexed
-- `deviceId` string
-- `orderId` string, required, unique
-- `productId` string, required
-- `plan` string
-- `permanent` boolean
-- `expiresAt` string
-- `verifiedAt` string
-- `source` string
+- `status` and `start_trial`: retained for backward compatibility with the earlier account-control client.
+- `issueChallenge`: authenticated user obtains a short-lived nonce for a specific action.
+- `registerDevice`: verifies a signature from the Android Keystore private key, then binds the account to that public key and device hash.
+- `startTrial`: starts the existing 10-day trial only once.
+- `checkSubscription`: checks paid entitlement or trial using server time.
+- `verifyPurchase`: checks the purchase token through Cafe Bazaar Developer API before granting entitlement.
 
-## جریان دستگاه
-1. کاربر در Appwrite احراز هویت می‌شود.
-2. کلاینت action=issueChallenge را اجرا می‌کند.
-3. Native module جفت‌کلید را در Android Keystore می‌سازد؛ کلید خصوصی صادرشدنی نیست.
-4. کلاینت پیام canonical را با کلید خصوصی امضا می‌کند.
-5. Function امضا را با کلید عمومی بررسی و دستگاه را ثبت می‌کند.
-6. برای درخواست‌های بعدی challenge تازه صادر می‌شود و درخواست با کلید همان دستگاه امضا می‌شود.
+Signed message format:
+`action.challengeId.nonce.userId.deviceId.timestamp`
 
-گواهی Attestation فعلاً صرفاً به‌عنوان pending ذخیره می‌شود؛ تا زمان اعتبارسنجی زنجیره گواهی و challenge در سمت سرور نباید آن را معتبر یا hardware-attested اعلام کرد. StrongBox اختیاری است و نبود آن به‌تنهایی نباید مانع استفاده از دستگاه شود.
+The device identifier is derived from the SHA-256 digest of the public key. The private key remains non-exportable in Android Keystore.
 
-## جریان خرید
-1. Poolakey خرید را در کافه‌بازار آغاز می‌کند.
-2. کلاینت orderId، purchaseToken، productId و packageName دریافتی را به Function می‌فرستد.
-3. Function با اعتبارنامه محرمانه Developer API، تراکنش را از Bazaar استعلام می‌کند.
-4. فقط پس از پاسخ معتبر، اشتراک و رکورد پرداخت در Appwrite ثبت می‌شوند.
-5. شناسه سفارش با hash یکتا می‌شود تا فعال‌سازی تکراری کنترل شود.
+## Cafe Bazaar products
 
-## موارد تکمیل‌نشده و نیازمند تنظیم واقعی
-- شناسه پروژه Appwrite، Endpoint و شناسه دیتابیس/کالکشن‌ها.
-- ایجاد/تأیید سه SKU در پنل کافه‌بازار و تعیین نوع دقیق هر SKU.
-- Client ID، Client Secret و Refresh Token از پنل Developer API کافه‌بازار؛ این موارد باید فقط به‌صورت Secret در Appwrite ذخیره شوند.
-- اتصال Native module و Poolakey به صفحه اشتراک برنامه و افزودن احراز هویت Appwrite به جریان آغاز برنامه.
-- اعتبارسنجی واقعی Android Key Attestation و تست نصب/خرید روی دستگاه دارای کافه‌بازار.
-- تست race condition و تراکنش اتمیک/قفل سفارش پیش از عرضه عمومی؛ نسخه اولیه باید با کنترل یکتایی و idempotency تقویت شود.
+The app and Appwrite environment are configured to use these proposed product IDs:
 
-## منابع فنی
-- Expo Native Modules: https://docs.expo.dev/workflow/customizing/
-- Poolakey: https://github.com/cafebazaar/Poolakey
+| Product ID | Plan | Duration | Consumption |
+|---|---|---:|---|
+| `vakiltime_monthly` | Monthly | 30 days | Consumable |
+| `vakiltime_quarterly` | Quarterly | 90 days | Consumable |
+| `vakiltime_lifetime` | Lifetime | Permanent | Non-consumable |
+
+These IDs must be created exactly in the Cafe Bazaar developer panel. Time-limited plans are one-time in-app consumable products; each successful purchase adds 30 or 90 days to the existing expiry. The permanent product is non-consumable. Displayed prices are 80,000, 150,000 and 400,000 toman; the Bazaar console prices must be entered in rial.
+
+Appwrite currently has the product map configured, but the live Cafe Bazaar Developer API credentials are not yet present. The following must be entered as Secret Function variables after obtaining them from the Bazaar developer panel:
+- `BAZAAR_CLIENT_ID`
+- `BAZAAR_CLIENT_SECRET`
+- `BAZAAR_REFRESH_TOKEN`
+
+No secret belongs in `app.json`, JavaScript bundles, Kotlin code, GitHub source, or APK.
+
+## Android modules
+
+- `modules/device-security`: EC P-256 key pair, signing, public key export, and Android key-attestation certificate-chain collection.
+- `modules/cafe-billing`: Poolakey connection, in-app purchase, subscription query, purchase inventory and consumption.
+- `plugins/with-vakiltime-billing.js`: JitPack and Poolakey Android build configuration.
+- Appwrite React Native SDK: email/password account creation, session login and function execution.
+
+Poolakey is pinned to official release `2.2.0`. The app uses server-side verification, so Poolakey local RSA validation is disabled with `connect(null)`; the backend is the source of truth.
+
+## Security limits still to complete before production
+
+1. Android key-attestation certificates are collected and stored with status `pending-server-verification`; server-side certificate-chain/root and attestation-extension verification is not yet implemented. Therefore the server does not trust the client-reported hardware-backed flag.
+2. Challenge consumption currently uses a one-time row update; harden this with an atomic Appwrite transaction or compare-and-set lock before production.
+3. Add a controlled administrator device-reset/revocation workflow. A reinstall that destroys the Keystore alias will require account-device recovery.
+4. Configure Bazaar credentials and create the three exact SKU products; then run a real purchase/refund/restore/consume test on a device with Cafe Bazaar installed.
+5. The app uses Appwrite email/password login. SMS OTP is not enabled in the current project until its SMS provider secret is configured.
+
+## Sources
+- Appwrite React Native SDK: https://appwrite.io/docs/quick-starts/react-native
+- Appwrite Functions execution: https://appwrite.io/docs/products/functions/execute
+- Expo local native modules: https://docs.expo.dev/modules/overview/
+- Poolakey official repository: https://github.com/cafebazaar/Poolakey
 - Cafe Bazaar Developer API: https://pardakht.cafebazaar.ir/
-- Appwrite Function secrets: https://appwrite.io/docs/products/functions/environment-variables
