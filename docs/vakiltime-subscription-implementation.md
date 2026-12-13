@@ -39,7 +39,7 @@ The new tables use row security and no client permissions. The Function writes t
 - `status` and `start_trial`: retained for backward compatibility with the earlier account-control client.
 - `issueChallenge`: authenticated user obtains a short-lived nonce for a specific action.
 - `registerDevice`: verifies a signature from the Android Keystore private key, then binds the account to that public key and device hash.
-- `startTrial`: starts the existing 10-day trial only once.
+- `startTrial`: starts the 10-day trial only once.
 - `checkSubscription`: checks paid entitlement or trial using server time.
 - `verifyPurchase`: checks the purchase token through Cafe Bazaar Developer API before granting entitlement.
 
@@ -50,7 +50,7 @@ The device identifier is derived from the SHA-256 digest of the public key. The 
 
 ## Cafe Bazaar products
 
-The app and Appwrite environment are configured to use these proposed product IDs:
+The app and Appwrite environment are configured to use these product IDs:
 
 | Product ID | Plan | Duration | Consumption |
 |---|---|---:|---|
@@ -82,7 +82,7 @@ Poolakey is pinned to official release `2.2.0`. The app uses server-side verific
 2. Challenge consumption currently uses a one-time row update; harden this with an atomic Appwrite transaction or compare-and-set lock before production.
 3. Add a controlled administrator device-reset/revocation workflow. A reinstall that destroys the Keystore alias will require account-device recovery.
 4. Configure Bazaar credentials and create the three exact SKU products; then run a real purchase/refund/restore/consume test on a device with Cafe Bazaar installed.
-5. The app uses Appwrite email/password login. SMS OTP is not enabled in the current project until its SMS provider secret is configured.
+5. The app's current login screen still needs to be switched from Appwrite native phone OTP to the custom FarazSMS function before SMS authentication is considered production-ready. The FarazSMS API key is stored as a secret variable; the function deployment and a real delivery test remain separate steps.
 
 ## Sources
 - Appwrite React Native SDK: https://appwrite.io/docs/quick-starts/react-native
