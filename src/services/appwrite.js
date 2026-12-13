@@ -16,9 +16,8 @@ export const appwriteFunctions = new Functions(client);
 export { ID };
 
 export async function callAccountControl(payload) {
-  // Forward a short-lived, user-scoped Appwrite JWT to the function.
-  // Function execution requests do not automatically include the caller's account JWT.
-  const sessionJwt = await appwriteAccount.createJWT();
+  // The authenticated Appwrite client forwards the active session context.
+  // Do not override Appwrite's reserved user-JWT header.
   const execution = await appwriteFunctions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
