@@ -13,7 +13,7 @@ function withVakilTimeBilling(config) {
   });
 
   config = withAppBuildGradle(config, (config) => {
-    const dependency = 'implementation "com.github.cafebazaar.Poolakey:poolakey:2.3.0"';
+    const dependency = 'implementation "com.github.cafebazaar.Poolakey:poolakey:2.2.0"';
     if (!config.modResults.contents.includes("com.github.cafebazaar.Poolakey:poolakey")) {
       config.modResults.contents = config.modResults.contents.replace(
         /dependencies\s*\{/,
