@@ -5,8 +5,8 @@ function withVakilTimeBilling(config) {
     const marker = "maven { url 'https://jitpack.io' }";
     if (!config.modResults.contents.includes(marker)) {
       config.modResults.contents = config.modResults.contents.replace(
-        /allprojects\\s*\\{\\s*repositories\\s*\\{/,
-        (match) => match + "\\n        " + marker
+        /allprojects\s*\{\s*repositories\s*\{/,
+        (match) => match + "\n        " + marker
       );
     }
     return config;
@@ -16,8 +16,8 @@ function withVakilTimeBilling(config) {
     const dependency = 'implementation "com.github.cafebazaar.Poolakey:poolakey:2.3.0"';
     if (!config.modResults.contents.includes("com.github.cafebazaar.Poolakey:poolakey")) {
       config.modResults.contents = config.modResults.contents.replace(
-        /dependencies\\s*\\{/,
-        (match) => match + "\\n    " + dependency
+        /dependencies\s*\{/,
+        (match) => match + "\n    " + dependency
       );
     }
     return config;
