@@ -46,7 +46,34 @@ function Section({title,children}){return <View style={s.section}><Text style={s
 export default function App(){
  const [tab,setTab]=useState("خانه"),[cases,setCases]=useState([]),[events,setEvents]=useState([]),[finance,setFinance]=useState({contracts:[],payments:[],expenses:[],checks:[]}),[settings,setSettings]=useState({currency:"ریال",profile:{}}),[aiHistory,setAiHistory]=useState([]),[query,setQuery]=useState(""),[form,setForm]=useState(blank()),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true);
  const [authUser,setAuthUser]=useState(null),[authReady,setAuthReady]=useState(false),[entitlement,setEntitlement]=useState(null),[entitlementLoading,setEntitlementLoading]=useState(false),[billingBusy,setBillingBusy]=useState(false),[accessError,setAccessError]=useState("");
- useEffect(()=>{let mounted=true;(async()=>{try{const raw=await AsyncStorage.getItem(STORE);if(raw)setCases(JSON.parse(raw));const eraw=await AsyncStorage.getItem(EVENTS_STORE);if(eraw)setEvents(JSON.parse(eraw));const fraw=await AsyncStorage.getItem(FINANCE_STORE);if(fraw)setFinance(JSON.parse(fraw));const sraw=await AsyncStorage.getItem(SETTINGS_STORE);if(sraw)setSettings(JSON.parse(sraw));const araw=await AsyncStorage.getItem(AI_STORE);if(araw)setAiHistory(JSON.parse(araw));}catch(e){}if(mounted)setLoading(false);try{const user=await appwriteAccount.get();if(!mounted)return;setAuthUser(user);setEntitlementLoading(true);const status=await initializeEntitlement(user);if(mounted)setEntitlement(status);}catch(e){if(mounted){setAuthUser(null);if(e?.code!==401)setAccessError(e?.message||"ارتباط با سرویس حساب کاربری برقرار نشد.");}}finally{if(mounted){setAuthReady(true);setEntitlementLoading(false);}}})();return()=>{mounted=false;};},[]);
+ useEffect(()=>{let mounted=true;(async()=>{
+   try{
+     const raw=await AsyncStorage.getItem(STORE);if(raw)setCases(JSON.parse(raw));
+     const eraw=await AsyncStorage.getItem(EVENTS_STORE);if(eraw)setEvents(JSON.parse(eraw));
+     const fraw=await AsyncStorage.getItem(FINANCE_STORE);if(fraw)setFinance(JSON.parse(fraw));
+     const sraw=await AsyncStorage.getItem(SETTINGS_STORE);if(sraw)setSettings(JSON.parse(sraw));
+     const araw=await AsyncStorage.getItem(AI_STORE);if(araw)setAiHistory(JSON.parse(araw));
+   }catch(e){}
+   if(mounted)setLoading(false);
+   let user=null;
+   try{user=await appwriteAccount.get();}catch(e){}
+   if(!mounted)return;
+   if(user){
+     setAuthUser(user);
+     setEntitlementLoading(true);
+     try{
+       const status=await initializeEntitlement(user);
+       if(mounted){setEntitlement(status);setAccessError("");}
+     }catch(e){
+       if(mounted){setEntitlement(null);setAccessError(e?.message||"بررسی حساب یا اشتراک انجام نشد.");}
+     }finally{
+       if(mounted){setAuthReady(true);setEntitlementLoading(false);}
+     }
+   }else{
+     setAuthUser(null);
+     if(mounted)setAuthReady(true);
+   }
+ })();return()=>{mounted=false;};},[]);
  const handleAuthenticated=async user=>{setAuthUser(user);setAccessError("");setEntitlementLoading(true);try{const status=await initializeEntitlement(user);setEntitlement(status);setTab("خانه");}catch(e){setEntitlement(null);setAccessError(e?.message||"بررسی حساب یا اشتراک انجام نشد.");}finally{setEntitlementLoading(false);}};
  const refreshAccess=async()=>{if(!authUser)return;setEntitlementLoading(true);setAccessError("");try{const status=await signedAccountAction(authUser,"checkSubscription");setEntitlement(status);}catch(e){setAccessError(e?.message||"بررسی اشتراک انجام نشد.");}finally{setEntitlementLoading(false);}};
  const buyPlan=async productId=>{if(!authUser)return;const product=PLAN_PRODUCTS[productId];if(!product)return;setBillingBusy(true);setAccessError("");try{if(!bazaarConnected){await CafeBilling.connect(null);bazaarConnected=true;}const purchase=await CafeBilling.purchaseProduct(productId,"vakiltime:"+authUser.$id);const verified=await signedAccountAction(authUser,"verifyPurchase",{productId,purchaseToken:purchase.purchaseToken,orderId:purchase.orderId});if(product.consume){try{await CafeBilling.consumeProduct(purchase.purchaseToken);}catch(e){Alert.alert("خرید ثبت شد","اشتراک در سرور فعال شده است؛ تکمیل ثبت خرید در کافه‌بازار در مراجعه بعدی دوباره تلاش می‌شود.");}}await refreshAccess();if(verified.ok)Alert.alert("اشتراک","پرداخت تأیید و اشتراک فعال شد.");}catch(e){setAccessError(e?.message||"فرایند خرید کامل نشد.");Alert.alert("خرید ناموفق",e?.message||"تأیید خرید انجام نشد.");}finally{setBillingBusy(false);}};
