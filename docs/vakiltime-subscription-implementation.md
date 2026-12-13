@@ -82,7 +82,7 @@ Poolakey is pinned to official release `2.2.0`. The app uses server-side verific
 2. Challenge consumption currently uses a one-time row update; harden this with an atomic Appwrite transaction or compare-and-set lock before production.
 3. Add a controlled administrator device-reset/revocation workflow. A reinstall that destroys the Keystore alias will require account-device recovery.
 4. Configure Bazaar credentials and create the three exact SKU products; then run a real purchase/refund/restore/consume test on a device with Cafe Bazaar installed.
-5. The app's current login screen still needs to be switched from Appwrite native phone OTP to the custom FarazSMS function before SMS authentication is considered production-ready. The FarazSMS API key is stored as a secret variable; the function deployment and a real delivery test remain separate steps.
+5. Authentication uses Appwrite email-and-password accounts. Phone-number OTP, SMS gateways, FarazSMS, and IranPayamak are not part of the app authentication flow. Email/password authentication must be enabled in the Appwrite project settings; account email verification is a separate configuration decision.
 
 ## Sources
 - Appwrite React Native SDK: https://appwrite.io/docs/quick-starts/react-native
