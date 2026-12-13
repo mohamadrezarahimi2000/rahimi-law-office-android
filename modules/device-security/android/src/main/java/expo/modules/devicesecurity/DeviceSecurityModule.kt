@@ -88,7 +88,6 @@ class DeviceSecurityModule : Module() {
         "publicKeyBase64" to publicKeyBase64,
         "deviceId" to deviceId,
         "hardwareBacked" to keyInfo.isInsideSecureHardware,
-        "strongBoxBacked" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && keyInfo.isStrongBoxBacked),
         "attestationChain" to chain,
         "keyAlias" to KEY_ALIAS
       )
@@ -120,7 +119,6 @@ class DeviceSecurityModule : Module() {
           "registered" to true,
           "deviceId" to deviceId,
           "hardwareBacked" to info.isInsideSecureHardware,
-          "strongBoxBacked" to (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && info.isStrongBoxBacked)
         )
       }
     }
