@@ -24,7 +24,6 @@ export async function callAccountControl(payload) {
     async: false,
     xpath: "/",
     method: ExecutionMethod.POST,
-    headers: { "x-vakiltime-user-jwt": sessionJwt.jwt },
   });
   let result = {};
   try {
