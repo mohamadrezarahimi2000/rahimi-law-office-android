@@ -3,8 +3,9 @@ import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet
 
 const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B" };
 const PLANS = [
-  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۲۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_annual_pending", title: "اشتراک یک‌ساله", price: "۳۵۰٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ شناسه محصول بازار هنوز باید ثبت شود", unavailable: true },
+  { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
+  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
+  { id: "vakiltime_lifetime", title: "اشتراک دائمی", price: "۴۰۰٬۰۰۰ تومان", note: "دسترسی دائمی با یک‌بار خرید" },
 ];
 
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
@@ -19,7 +20,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان سه‌ماهه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۱۰ روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
@@ -28,8 +29,8 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       </View>
       <Text style={styles.sectionTitle}>پلن رایگان</Text>
       <View style={styles.plan}>
-        <Text style={styles.planTitle}>سه ماه دسترسی رایگان</Text>
-        <Text style={styles.note}>۹۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری. فعال‌سازی به‌صورت خودکار پس از ثبت‌نام انجام می‌شود.</Text>
+        <Text style={styles.planTitle}>۱۰ روز دسترسی رایگان</Text>
+        <Text style={styles.note}>۱۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری. فعال‌سازی به‌صورت خودکار پس از ثبت‌نام انجام می‌شود.</Text>
       </View>
       <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
@@ -37,12 +38,12 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <Text style={styles.price}>{plan.price}</Text>
         <Text style={styles.note}>{plan.note}</Text>
         <TouchableOpacity disabled={busy || loading || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
-          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{plan.unavailable ? "در انتظار ثبت محصول در کافه‌بازار" : "خرید از کافه‌بازار"}</Text>}
+          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{"خرید از کافه‌بازار"}</Text>}
         </TouchableOpacity>
       </View>)}
       {!!error && <Text style={styles.error}>{error}</Text>}
       <Text style={styles.disclaimer}>تأیید پرداخت و فعال‌سازی اشتراک در سرور انجام می‌شود. قیمت کالاها در پنل کافه‌بازار باید به ریال و مطابق مبلغ تومانی بالا ثبت شود.</Text>
-      <TouchableOpacity onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>خروج از حساب</Text></TouchableOpacity>
+      <TouchableOpacity onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>بازگشت به برنامه</Text></TouchableOpacity>
     </ScrollView>
   );
 }
