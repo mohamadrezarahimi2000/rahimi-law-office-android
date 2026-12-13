@@ -37,7 +37,13 @@ jobs:
           python -m pip install --quiet cairosvg
           python -c "import cairosvg; cairosvg.svg2png(url='assets/icon.svg', write_to='assets/icon.png', output_width=1024, output_height=1024)"
       - name: Generate Android project
-        run: npx expo prebuild --platform android --no-install
+        run: |
+          npx expo prebuild --clean --platform android
+          echo '--- Verify Expo autolinking settings ---'
+          grep -q 'expo-autolinking-settings' android/settings.gradle
+          echo '--- Verify app version configuration ---'
+          grep -q 'versionName' android/app/build.gradle
+          echo 'Expo Android project configuration verified.'
       - name: Build standalone release APK with embedded JavaScript
         working-directory: android
         shell: bash
