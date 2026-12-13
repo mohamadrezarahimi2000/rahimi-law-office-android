@@ -39,6 +39,9 @@ jobs:
       - name: Generate Android project
         run: |
           npx expo prebuild --clean --platform android
+          # Java 17 is provisioned above; disable the optional Foojay toolchain resolver
+          # so Gradle does not fetch Gson from Maven Central during rate limiting.
+          sed -i '/foojay-resolver-convention/d' android/settings.gradle
           echo '--- Verify Expo autolinking settings ---'
           grep -q 'expo-autolinking-settings' android/settings.gradle
           echo '--- Verify app version configuration ---'
