@@ -287,7 +287,18 @@ export default async ({ req, res, log, error }) => {
     if (action === "registerDevice") {
       const pendingAdminReset = deviceRow && deviceData.status === "pending-device-registration";
       if (deviceRow && deviceData.device_id !== deviceHash && !pendingAdminReset) {
-        return res.json({ ok: false, code: "DEVICE_LOCKED" }, 403);
+        // A new Android Keystore key for an account that already has a registered
+        // device is treated as a reinstall/device-change attempt. Keep the original
+        // binding and trial record; lock access until an administrator reviews it.
+        if (deviceData.status === "active") {
+          await patchRow(TABLES.devices, userId, { status: "reinstall-detected" }, adminHeaders);
+        }
+        return res.json({
+          ok: false,
+          code: "REINSTALL_OR_DEVICE_CHANGE_DETECTED",
+          message: "نصب مجدد یا تغییر دستگاه شناسایی شد. برای جلوگیری از فعال‌سازی مجدد آزمایشی، دسترسی تا بررسی مدیر مسدود است.",
+          trialPreserved: true,
+        }, 403);
       }
       if (deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem) {
         return res.json({ ok: false, code: "DEVICE_KEY_REPLACEMENT_DENIED" }, 403);
