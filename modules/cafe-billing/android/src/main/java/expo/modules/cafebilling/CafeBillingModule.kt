@@ -65,7 +65,7 @@ class CafeBillingModule : Module() {
     AsyncFunction("consumeProduct") { purchaseToken: String, promise: Promise ->
       val billing = payment
       if (billing == null || !connected) {
-        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before consuming a purchase.")
+        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before consuming a purchase.", null)
       } else {
         billing.consumeProduct(purchaseToken) {
           consumeSucceed { promise.resolve(true) }
@@ -77,7 +77,7 @@ class CafeBillingModule : Module() {
     AsyncFunction("getPurchasedProducts") { promise: Promise ->
       val billing = payment
       if (billing == null || !connected) {
-        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before querying purchases.")
+        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before querying purchases.", null)
       } else {
         billing.getPurchasedProducts {
           querySucceed { items -> promise.resolve(items.map { it.toMap() }) }
@@ -89,7 +89,7 @@ class CafeBillingModule : Module() {
     AsyncFunction("getSubscribedProducts") { promise: Promise ->
       val billing = payment
       if (billing == null || !connected) {
-        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before querying subscriptions.")
+        promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before querying subscriptions.", null)
       } else {
         billing.getSubscribedProducts {
           querySucceed { items -> promise.resolve(items.map { it.toMap() }) }
@@ -102,12 +102,12 @@ class CafeBillingModule : Module() {
   private fun runPurchase(productId: String, payload: String, subscription: Boolean, promise: Promise) {
     val billing = payment
     if (billing == null || !connected) {
-      promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before purchasing.")
+      promise.reject("BAZAAR_NOT_CONNECTED", "Connect to Cafe Bazaar before purchasing.", null)
       return
     }
     val activity = appContext.currentActivity as? ComponentActivity
     if (activity == null) {
-      promise.reject("BAZAAR_ACTIVITY_UNAVAILABLE", "Android purchase activity is unavailable.")
+      promise.reject("BAZAAR_ACTIVITY_UNAVAILABLE", "Android purchase activity is unavailable.", null)
       return
     }
     val request = PurchaseRequest(productId = productId, payload = payload)
