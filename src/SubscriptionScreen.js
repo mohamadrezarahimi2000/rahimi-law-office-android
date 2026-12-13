@@ -30,7 +30,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <Text style={styles.sectionTitle}>پلن رایگان</Text>
       <View style={styles.plan}>
         <Text style={styles.planTitle}>۱۰ روز دسترسی رایگان</Text>
-        <Text style={styles.note}>۱۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری. فعال‌سازی به‌صورت خودکار پس از ثبت‌نام انجام می‌شود.</Text>
+        <Text style={styles.note}>۱۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری؛ پس از ثبت‌نام فعال می‌شود.</Text>
       </View>
       <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
