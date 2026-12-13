@@ -19,14 +19,19 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "دوره آزمایشی ۱۰ روزه" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان سه‌ماهه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
         <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
         <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
       </View>
-      <Text style={styles.sectionTitle}>انتخاب پلن</Text>
+      <Text style={styles.sectionTitle}>پلن رایگان</Text>
+      <View style={styles.plan}>
+        <Text style={styles.planTitle}>سه ماه دسترسی رایگان</Text>
+        <Text style={styles.note}>۹۰ روز از نخستین فعال‌سازی؛ فقط یک‌بار برای هر حساب کاربری. فعال‌سازی به‌صورت خودکار پس از ثبت‌نام انجام می‌شود.</Text>
+      </View>
+      <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
