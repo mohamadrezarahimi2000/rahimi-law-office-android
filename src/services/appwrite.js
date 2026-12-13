@@ -29,7 +29,7 @@ export async function callAccountControl(payload) {
   } catch {
     throw new Error("پاسخ سرویس حساب کاربری قابل خواندن نیست.");
   }
-  if (execution.statusCode >= 400 || result.ok !== true) {
+  if (execution.responseStatusCode >= 400 || result.ok !== true) {
     throw new Error(result.message || result.error || result.code || "درخواست در سرویس حساب کاربری تأیید نشد.");
   }
   return result;
