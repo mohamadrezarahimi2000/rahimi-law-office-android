@@ -2,14 +2,14 @@
   "expo": {
     "name": "وکیل تایم",
     "slug": "rahimi-law-office",
-    "version": "1.2.0",
+    "version": "1.2.1",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "icon": "./assets/icon.png",
     "android": {
       "package": "ir.rahimivakil1.lawoffice",
-      "versionCode": 4,
+      "versionCode": 5,
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#14243A"
