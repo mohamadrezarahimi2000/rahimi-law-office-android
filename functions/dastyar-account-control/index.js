@@ -10,7 +10,7 @@ const TABLES = {
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
-const TRIAL_MS = 10 * 24 * 60 * 60 * 1000;
+const TRIAL_MS = 90 * 24 * 60 * 60 * 1000;
 
 async function api(path, method, headers, body) {
   const response = await fetch(ENDPOINT + path, {
