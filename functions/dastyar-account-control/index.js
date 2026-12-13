@@ -6,6 +6,7 @@ const DATABASE_ID = "dastyar_accounts";
 const TABLES = {
   devices: "account_devices",
   challenges: "vakiltime_challenges",
+  challengeLocks: "vakiltime_challenge_locks",
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
@@ -154,6 +155,29 @@ export default async ({ req, res, log, error }) => {
     const deviceId = String(input.deviceId || "").trim();
     const now = Date.now();
 
+    // Administrator-only device recovery and revocation. Appwrite user labels are assigned only by project administrators.
+    if (action === "adminResetDevice" || action === "adminRevokeDevice") {
+      const labels = Array.isArray(identity.labels) ? identity.labels : [];
+      if (!labels.includes("admin")) return res.json({ ok: false, code: "ADMIN_REQUIRED" }, 403);
+      const targetUserId = String(input.targetUserId || "");
+      if (!targetUserId) return res.json({ ok: false, code: "TARGET_USER_REQUIRED" }, 400);
+      const target = await getRow(TABLES.devices, targetUserId, adminHeaders);
+      if (!target) return res.json({ ok: false, code: "DEVICE_NOT_FOUND" }, 404);
+      if (action === "adminRevokeDevice") {
+        await patchRow(TABLES.devices, targetUserId, { status: "revoked" }, adminHeaders);
+        return res.json({ ok: true, revoked: true, targetUserId }, 200);
+      }
+      await patchRow(TABLES.devices, targetUserId, {
+        device_id: "pending-device-registration",
+        public_key_pem: "",
+        hardware_backed: false,
+        attestation_status: "reset",
+        attestation_chain: "",
+        status: "pending-device-registration",
+      }, adminHeaders);
+      return res.json({ ok: true, reset: true, targetUserId, trialPreserved: true }, 200);
+    }
+
     // Backward-compatible path for existing Dastyar account-control clients.
     if (action === "status" || action === "start_trial") {
       if (!deviceId || deviceId.length > 256) return res.json({ ok: false, code: "DEVICE_ID_REQUIRED" }, 400);
@@ -246,12 +270,23 @@ export default async ({ req, res, log, error }) => {
       return res.json({ ok: false, code: "DEVICE_SIGNATURE_INVALID" }, 401);
     }
 
-    // Consume this short-lived challenge before running the requested operation.
+    // Atomically claim this challenge row ID. A second concurrent request cannot replay it.
+    try {
+      await createRow(TABLES.challengeLocks, challengeId, {
+        user_id: userId,
+        used_at: new Date(now).toISOString(),
+        action,
+      }, adminHeaders);
+    } catch (e) {
+      if (e.status === 409) return res.json({ ok: false, code: "CHALLENGE_ALREADY_USED" }, 401);
+      throw e;
+    }
     await patchRow(TABLES.challenges, challengeId, { used_at: new Date(now).toISOString() }, adminHeaders);
 
     const deviceHash = deviceHashFor(deviceId);
     if (action === "registerDevice") {
-      if (deviceRow && deviceData.device_id !== deviceHash) {
+      const pendingAdminReset = deviceRow && deviceData.status === "pending-device-registration";
+      if (deviceRow && deviceData.device_id !== deviceHash && !pendingAdminReset) {
         return res.json({ ok: false, code: "DEVICE_LOCKED" }, 403);
       }
       if (deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem) {
@@ -337,25 +372,36 @@ export default async ({ req, res, log, error }) => {
         return res.json({ ok: false, code: "PURCHASE_DATA_INCOMPLETE" }, 400);
       }
 
-      const paymentId = sha256(orderId).slice(0, 36);
+      // Use the purchase token hash, not the client-supplied order ID, as the idempotency key.
+      const paymentId = sha256(purchaseToken).slice(0, 36);
+      let pendingPayment = false;
       const previousPayment = await getRow(TABLES.payments, paymentId, adminHeaders);
       if (previousPayment) {
         const previous = previousPayment.data || {};
         if (previous.user_id !== userId || previous.product_id !== productId) {
-          return res.json({ ok: false, code: "ORDER_ALREADY_CLAIMED" }, 409);
+          return res.json({ ok: false, code: "PURCHASE_TOKEN_ALREADY_CLAIMED" }, 409);
         }
         if (previous.status === "verified") {
           return res.json({ ok: true, alreadyProcessed: true, plan: previous.plan, expiresAt: previous.expires_at || null, permanent: previous.permanent === true }, 200);
         }
         const current = await getRow(TABLES.subscriptions, userId, adminHeaders);
-        if (current?.data?.last_order_id === orderId) {
+        const previousExpiry = timestamp(previous.expires_at);
+        const currentExpiry = timestamp(current?.data?.expires_at);
+        const alreadyApplied = current?.data?.last_purchase_id === paymentId ||
+          current?.data?.permanent === true ||
+          (Number.isFinite(previousExpiry) && Number.isFinite(currentExpiry) && currentExpiry >= previousExpiry);
+        if (alreadyApplied) {
           await patchRow(TABLES.payments, paymentId, { status: "verified" }, adminHeaders);
-          return res.json({ ok: true, alreadyProcessed: true, plan: current.data.plan, expiresAt: current.data.expires_at || null, permanent: current.data.permanent === true }, 200);
+          return res.json({ ok: true, alreadyProcessed: true, plan: current?.data?.plan || previous.plan, expiresAt: current?.data?.expires_at || null, permanent: current?.data?.permanent === true }, 200);
         }
-        return res.json({ ok: false, code: "ORDER_PROCESSING" }, 409);
+        if (previous.status !== "pending") return res.json({ ok: false, code: "ORDER_PROCESSING" }, 409);
+        pendingPayment = true;
       }
 
       const bazaar = await validateBazaarInApp(productId, purchaseToken);
+      if (String(bazaar.developerPayload || "") !== `vakiltime:${userId}`) {
+        return res.json({ ok: false, code: "PURCHASE_ACCOUNT_MISMATCH" }, 409);
+      }
       if (bazaar.orderId && String(bazaar.orderId) !== orderId) {
         return res.json({ ok: false, code: "ORDER_ID_MISMATCH" }, 409);
       }
@@ -374,11 +420,21 @@ export default async ({ req, res, log, error }) => {
         source: "cafebazaar",
         status: "pending",
       };
-      try {
-        await createRow(TABLES.payments, paymentId, paymentRecord, adminHeaders);
-      } catch (e) {
-        if (e.status === 409) return res.json({ ok: false, code: "DUPLICATE_ORDER_RETRY_STATUS" }, 409);
-        throw e;
+      if (!pendingPayment) {
+        try {
+          await createRow(TABLES.payments, paymentId, paymentRecord, adminHeaders);
+        } catch (e) {
+          if (e.status === 409) return res.json({ ok: false, code: "DUPLICATE_PURCHASE_RETRY_STATUS" }, 409);
+          throw e;
+        }
+      } else {
+        await patchRow(TABLES.payments, paymentId, {
+          order_id: orderId,
+          expires_at: entitlement.expiresAt,
+          plan,
+          permanent: entitlement.permanent,
+          verified_at: new Date(now).toISOString(),
+        }, adminHeaders);
       }
 
       const subscriptionRecord = {
@@ -389,6 +445,7 @@ export default async ({ req, res, log, error }) => {
         expires_at: entitlement.expiresAt,
         source: "cafebazaar",
         last_order_id: orderId,
+        last_purchase_id: paymentId,
       };
       if (current) {
         await patchRow(TABLES.subscriptions, userId, subscriptionRecord, adminHeaders);
