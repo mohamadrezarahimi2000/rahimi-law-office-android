@@ -1,9 +1,35 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
-<rect width="1024" height="1024" rx="190" fill="#14243A"/>
-<path d="M512 175v565M350 760h324M420 815h184" stroke="#D8BD83" stroke-width="30" stroke-linecap="round" fill="none"/>
-<path d="M512 220L280 330M512 220l232 110" stroke="#D8BD83" stroke-width="24" stroke-linecap="round" fill="none"/>
-<circle cx="512" cy="220" r="31" fill="#D8BD83"/>
-<path d="M280 330l-100 195h200L280 330zm464 0L644 525h200L744 330z" fill="none" stroke="#D8BD83" stroke-width="22" stroke-linejoin="round"/>
-<path d="M180 525c10 78 190 78 200 0M644 525c10 78 190 78 200 0" fill="#B99A61" opacity=".22" stroke="#D8BD83" stroke-width="20"/>
-<path d="M395 740h234" stroke="#D8BD83" stroke-width="28" stroke-linecap="round"/>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#071A43"/><stop offset=".52" stop-color="#123E91"/><stop offset="1" stop-color="#050D27"/></linearGradient>
+ <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#FFF0B5"/><stop offset=".35" stop-color="#D9A83F"/><stop offset=".7" stop-color="#FFF0B5"/><stop offset="1" stop-color="#9B641A"/></linearGradient>
+ <linearGradient id="silver" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#FFFFFF"/><stop offset="1" stop-color="#B9C9E6"/></linearGradient>
+ <filter id="shadow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="15"/></filter>
+</defs>
+<rect width="1024" height="1024" rx="190" fill="url(#bg)"/>
+<rect x="15" y="15" width="994" height="994" rx="178" fill="none" stroke="#3678D9" stroke-width="12"/>
+<circle cx="725" cy="390" r="278" fill="#00102E" opacity=".58" filter="url(#shadow)"/>
+<circle cx="725" cy="390" r="254" fill="#061B43" stroke="url(#gold)" stroke-width="34"/>
+<circle cx="725" cy="390" r="215" fill="none" stroke="#DDB65F" stroke-opacity=".35" stroke-width="5"/>
+<g stroke="url(#gold)" stroke-width="18" stroke-linecap="round">
+ <path d="M725 175v42 M725 563v42 M510 390h42 M898 390h42 M573 238l30 30 M847 512l30 30 M877 238l-30 30 M603 512l-30 30"/>
+</g>
+<path d="M725 390l127-115" stroke="url(#gold)" stroke-width="22" stroke-linecap="round"/>
+<path d="M725 390l-94 95" stroke="url(#gold)" stroke-width="25" stroke-linecap="round"/>
+<circle cx="725" cy="390" r="22" fill="#FFF0B5"/>
+<g>
+ <path d="M150 790c18-180 88-265 205-265s188 85 207 265v62H150z" fill="#07142D" stroke="#D9A83F" stroke-width="13"/>
+ <path d="M235 565l120 185 121-185" fill="#102B5D" stroke="#E4EAF6" stroke-width="13" stroke-linejoin="round"/>
+ <path d="M325 565l30 185 31-185" fill="#F2F4F8"/>
+ <path d="M250 535c-12-52 3-112 44-146 28-23 84-26 116-1 44 34 52 95 33 148-19 53-62 78-101 78-43 0-80-27-92-79z" fill="#07142D" stroke="#D9A83F" stroke-width="10"/>
+ <path d="M276 424c-2-75 39-117 108-117 49 0 81 25 94 67-39-15-63-31-80-55-27 39-66 60-122 64z" fill="#07142D"/>
+ <path d="M280 535c22 27 47 41 74 42" stroke="#E5B54E" stroke-width="10" fill="none" stroke-linecap="round"/>
+</g>
+<g opacity=".32" stroke="#9BBFFF" stroke-width="10" fill="none">
+ <path d="M130 285v170 M130 285L55 385h150z M55 385c7 42 68 42 75 0 M130 285l75 100"/>
+ <path d="M130 250v35"/>
+</g>
+<path d="M75 800Q512 720 950 800L950 955H75z" fill="#06132E" opacity=".95"/>
+<path d="M120 830Q510 760 900 830" stroke="url(#gold)" stroke-width="12" fill="none"/>
+<text x="512" y="900" text-anchor="middle" font-family="DejaVu Sans, sans-serif" font-size="94" font-weight="900" fill="url(#silver)" stroke="#07142D" stroke-width="4" paint-order="stroke">وکیل تایم</text>
+<path d="M230 944Q512 985 794 944" stroke="url(#gold)" stroke-width="12" fill="none" stroke-linecap="round"/>
 </svg>
