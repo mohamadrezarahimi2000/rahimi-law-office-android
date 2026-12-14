@@ -48,7 +48,7 @@ jobs:
           cfg=json.load(open('/tmp/expo-public-config.json'))
           assert cfg['icon'].endswith('assets/icon.png') or cfg['icon'].endswith('icon.png')
           png=open('assets/icon.png','rb').read(24)
-          assert png[:8] == b'\\x89PNG\\r\\n\\x1a\\n'
+          assert png[:8] == bytes([137,80,78,71,13,10,26,10])
           width,height=struct.unpack('>II',png[16:24])
           assert width == 1024 and height == 1024, (width,height)
           print('Inspector 2 passed: Expo config and 1024px launcher icon are valid.')
