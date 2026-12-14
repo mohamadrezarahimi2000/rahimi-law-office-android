@@ -112,16 +112,13 @@ async function validateBazaarInApp(productId, purchaseToken) {
 }
 
 function computeEntitlement(product, existing, now) {
-  if (product.permanent === true || existing?.permanent === true) {
-    return { permanent: true, expiresAt: null };
-  }
   const days = Number(product.durationDays);
   if (!Number.isInteger(days) || days < 1 || days > 3650) {
     throw new Error("The product duration is not configured correctly.");
   }
   const oldExpiry = timestamp(existing?.expires_at);
   const base = Number.isFinite(oldExpiry) && oldExpiry > now ? oldExpiry : now;
-  return { permanent: false, expiresAt: new Date(base + days * 86400000).toISOString() };
+  return { expiresAt: new Date(base + days * 86400000).toISOString() };
 }
 
 function verifyDevice(publicKeyPem, text, signature) {
@@ -392,14 +389,13 @@ export default async ({ req, res, log, error }) => {
     if (action === "checkSubscription") {
       const row = await getRow(TABLES.subscriptions, userId, adminHeaders);
       const sub = row?.data || {};
-      const paidActive = sub.status === "active" && (sub.permanent === true || timestamp(sub.expires_at) > now);
+      const paidActive = sub.status === "active" && timestamp(sub.expires_at) > now;
       const trialActive = timestamp(deviceData.trial_ends_at) > now;
       return res.json({
         ok: true,
         active: paidActive || trialActive,
         entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
         plan: paidActive ? sub.plan : trialActive ? "trial-30-days" : null,
-        permanent: paidActive && sub.permanent === true,
         expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
       }, 200);
     }
@@ -410,9 +406,9 @@ export default async ({ req, res, log, error }) => {
       const purchaseToken = String(input.purchaseToken || "");
       const orderId = String(input.orderId || "");
       const planCatalog = {
-        vakiltime_monthly: { plan: "monthly", durationDays: 30, permanent: false },
-        vakiltime_quarterly: { plan: "quarterly", durationDays: 90, permanent: false },
-        vakiltime_yearly: { plan: "yearly", durationDays: 365, permanent: false },
+        vakiltime_monthly: { plan: "monthly", durationDays: 30 },
+        vakiltime_quarterly: { plan: "quarterly", durationDays: 90 },
+        vakiltime_yearly: { plan: "yearly", durationDays: 365 },
       };
       const product = planCatalog[productId] && products[productId]
         ? { ...products[productId], ...planCatalog[productId] }
@@ -431,17 +427,16 @@ export default async ({ req, res, log, error }) => {
           return res.json({ ok: false, code: "PURCHASE_TOKEN_ALREADY_CLAIMED" }, 409);
         }
         if (previous.status === "verified") {
-          return res.json({ ok: true, alreadyProcessed: true, plan: previous.plan, expiresAt: previous.expires_at || null, permanent: previous.permanent === true }, 200);
+          return res.json({ ok: true, alreadyProcessed: true, plan: previous.plan, expiresAt: previous.expires_at || null }, 200);
         }
         const current = await getRow(TABLES.subscriptions, userId, adminHeaders);
         const previousExpiry = timestamp(previous.expires_at);
         const currentExpiry = timestamp(current?.data?.expires_at);
         const alreadyApplied = current?.data?.last_purchase_id === paymentId ||
-          current?.data?.permanent === true ||
           (Number.isFinite(previousExpiry) && Number.isFinite(currentExpiry) && currentExpiry >= previousExpiry);
         if (alreadyApplied) {
           await patchRow(TABLES.payments, paymentId, { status: "verified" }, adminHeaders);
-          return res.json({ ok: true, alreadyProcessed: true, plan: current?.data?.plan || previous.plan, expiresAt: current?.data?.expires_at || null, permanent: current?.data?.permanent === true }, 200);
+          return res.json({ ok: true, alreadyProcessed: true, plan: current?.data?.plan || previous.plan, expiresAt: current?.data?.expires_at || null }, 200);
         }
         if (previous.status !== "pending") return res.json({ ok: false, code: "ORDER_PROCESSING" }, 409);
         pendingPayment = true;
@@ -463,7 +458,6 @@ export default async ({ req, res, log, error }) => {
         order_id: orderId,
         product_id: productId,
         plan,
-        permanent: entitlement.permanent,
         expires_at: entitlement.expiresAt,
         verified_at: new Date(now).toISOString(),
         source: "cafebazaar",
@@ -481,7 +475,6 @@ export default async ({ req, res, log, error }) => {
           order_id: orderId,
           expires_at: entitlement.expiresAt,
           plan,
-          permanent: entitlement.permanent,
           verified_at: new Date(now).toISOString(),
         }, adminHeaders);
       }
@@ -490,7 +483,6 @@ export default async ({ req, res, log, error }) => {
         user_id: userId,
         plan,
         status: "active",
-        permanent: entitlement.permanent,
         expires_at: entitlement.expiresAt,
         source: "cafebazaar",
         last_order_id: orderId,
@@ -508,7 +500,7 @@ export default async ({ req, res, log, error }) => {
         }
       }
       await patchRow(TABLES.payments, paymentId, { status: "verified" }, adminHeaders);
-      return res.json({ ok: true, plan, permanent: entitlement.permanent, expiresAt: entitlement.expiresAt }, 200);
+      return res.json({ ok: true, plan, expiresAt: entitlement.expiresAt }, 200);
     }
 
     return res.json({ ok: false, code: "INVALID_ACTION" }, 400);
