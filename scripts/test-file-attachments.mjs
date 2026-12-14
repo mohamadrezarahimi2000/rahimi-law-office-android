@@ -13,6 +13,7 @@ const utils=read("src/fileUtils.js");
 const config=JSON.parse(read("app.json"));
 const workflow=read(".github/workflows/build-apk.yml");
 const icon=read("assets/icon.svg");
+const pluginNames=config.expo.plugins.map(p=>Array.isArray(p)?p[0]:p);
 
 const checks=[];
 function check(name,fn){fn();checks.push(name);}
@@ -54,6 +55,12 @@ check("File cards expose name, extension, type and readable size",()=>{
 });
 check("Tap opens image and text preview or Android VIEW intent",()=>{
  assert.match(viewer,/setPreview\(\{kind:"image"/);
+ assert.match(viewer,/meta\.type==="pdf"/);
+ assert.match(viewer,/preview\?\.kind==="pdf"/);
+ assert.match(viewer,/<Pdf/);
+ assert.ok(pluginNames.includes("@config-plugins/react-native-pdf"));
+ assert.ok(pluginNames.includes("@config-plugins/react-native-blob-util"));
+ assert.match(workflow,/react-native-pdf@6\.7\.7/);
  assert.match(viewer,/readAsStringAsync/);
  assert.match(viewer,/getContentUriAsync/);
  assert.match(viewer,/android\.intent\.action\.VIEW/);
@@ -79,11 +86,13 @@ check("Android intent launcher is included in build dependencies",()=>{
 });
 check("Launcher icon is centered, circular and has a contained clock face",()=>{
  assert.match(icon,/viewBox="0 0 1024 1024"/);
- assert.match(icon,/<circle cx="512" cy="512" r="428"/);
- assert.match(icon,/<circle cx="512" cy="512" r="378"/);
+ assert.match(icon,/<circle cx="512" cy="512" r="458"/);
+ assert.match(icon,/<circle cx="512" cy="512" r="398"/);
  assert.doesNotMatch(icon,/hen|chick|rooster/i);
  assert.equal(config.expo.icon,"./assets/icon.png");
  assert.equal(config.expo.android.adaptiveIcon.foregroundImage,"./assets/icon.png");
+ assert.equal(config.expo.version,"1.2.6");
+ assert.equal(config.expo.android.versionCode,10);
 });
 check("The Android build produces an embedded standalone APK",()=>{
  assert.match(workflow,/assembleRelease/);
