@@ -10,7 +10,7 @@ const TABLES = {
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
-const TRIAL_MS = 20 * 24 * 60 * 60 * 1000;
+const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
 
 async function api(path, method, headers, body) {
   const response = await fetch(ENDPOINT + path, {
@@ -310,12 +310,19 @@ export default async ({ req, res, log, error }) => {
           return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
         }
       }
-      // Reinstall or device change on the SAME authenticated account is allowed.
-      // Keep the account's original trial timestamps and subscription record; only
-      // rotate the device binding and public key. A device already bound to another
-      // account is rejected by findDeviceOwners above.
-      const deviceChanged = Boolean(deviceRow && deviceData.device_id !== deviceHash);
-      const keyRotated = Boolean(deviceRow && deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem);
+      // Re-registration is idempotent only for the already-bound key.
+      // A different key/device requires an explicit administrator recovery action,
+      // which first changes the row status to pending-device-registration.
+      if (deviceRow && deviceData.status === "revoked") {
+        return res.json({ ok: false, code: "DEVICE_REVOKED", message: "دسترسی این دستگاه لغو شده است؛ بازیابی فقط توسط مدیر امکان‌پذیر است." }, 403);
+      }
+      if (deviceRow && deviceData.status !== "pending-device-registration" &&
+          (deviceData.device_id !== deviceHash || deviceData.public_key_pem !== publicKeyPem)) {
+        return res.json({ ok: false, code: "DEVICE_CHANGE_REQUIRES_ADMIN", message: "تغییر یا ثبت مجدد دستگاه نیازمند تأیید مدیر است." }, 403);
+      }
+      if (deviceRow && !["active", "pending-device-registration"].includes(deviceData.status)) {
+        return res.json({ ok: false, code: "DEVICE_STATE_INVALID", message: "وضعیت دستگاه برای ثبت مجدد معتبر نیست." }, 403);
+      }
       const chain = Array.isArray(input.attestationChain) ? input.attestationChain : [];
       const record = {
         user_id: userId,
@@ -380,7 +387,7 @@ export default async ({ req, res, log, error }) => {
         ok: true,
         active: paidActive || trialActive,
         entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
-        plan: paidActive ? sub.plan : trialActive ? "trial-20-days" : null,
+        plan: paidActive ? sub.plan : trialActive ? "trial-30-days" : null,
         permanent: paidActive && sub.permanent === true,
         expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
       }, 200);
