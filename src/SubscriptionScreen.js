@@ -32,6 +32,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <Text style={styles.planTitle}>یک ماه دسترسی رایگان</Text>
         <Text style={styles.note}>۳۰ روز از زمان ثبت‌نام؛ بلافاصله پس از ایجاد حساب فعال می‌شود و فقط یک‌بار برای هر حساب کاربری.</Text>
       </View>
+      <Text style={styles.purchaseNotice}>پس از پایان دوره آزمایشی ۳۰روزه، یکی از سه پلن زیر را انتخاب کنید. هیچ پلن دائمی وجود ندارد.</Text>
       <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
@@ -60,6 +61,7 @@ const styles = StyleSheet.create({
   permanent: { color: C.green, fontWeight: "900", marginTop: 6 },
   refresh: { padding: 9, marginTop: 8 },
   refreshText: { color: C.navy, fontWeight: "800", fontSize: 12 },
+  purchaseNotice: { color: C.navy, backgroundColor: "#E8EEF5", borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 12, lineHeight: 20, textAlign: "right" },
   sectionTitle: { color: C.navy, fontWeight: "900", fontSize: 17, marginBottom: 10 },
   plan: { backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 15, marginBottom: 12 },
   featured: { borderColor: C.gold, borderWidth: 2 },
