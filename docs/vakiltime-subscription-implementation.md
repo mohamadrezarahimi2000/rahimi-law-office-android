@@ -56,9 +56,9 @@ The app and Appwrite environment are configured to use these product IDs:
 |---|---|---:|---|
 | `vakiltime_monthly` | Monthly | 30 days | Consumable |
 | `vakiltime_quarterly` | Quarterly | 90 days | Consumable |
-| `vakiltime_yearly` | Yearly | 365 days | Consumable |
+| `vakiltime_lifetime` | Lifetime | Permanent | Non-consumable |
 
-These IDs must be created exactly in the Cafe Bazaar developer panel. Time-limited plans are one-time in-app consumable products; each successful purchase adds the configured 30, 90 or 365 days to the existing expiry. All paid plans are consumable; there is no lifetime plan. Displayed prices are 80,000 toman (monthly), 140,000 toman (quarterly), and 399,000 toman (yearly); Bazaar console prices must be entered in rial. The lifetime plan is disabled and rejected by the backend.
+These IDs must be created exactly in the Cafe Bazaar developer panel. Time-limited plans are one-time in-app consumable products; each successful purchase adds the configured 30, 90 or 365 days to the existing expiry. All paid plans are consumable; there is no lifetime plan. Displayed prices are 80,000 toman (monthly), 150,000 toman (quarterly), and 400,000 toman (lifetime); Bazaar console prices must be entered in rial. The lifetime product is non-consumable and grants permanent entitlement after server verification.
 
 Appwrite currently has the product map configured, but the live Cafe Bazaar Developer API credentials are not yet present. The following must be entered as Secret Function variables after obtaining them from the Bazaar developer panel:
 - `BAZAAR_CLIENT_ID`
