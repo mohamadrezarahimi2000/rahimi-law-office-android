@@ -84,3 +84,53 @@ export async function pickAndCopyFiles() {
   if(!assets.length)throw new Error("فایل معتبری انتخاب نشد.");
   return copyAssetsToAppStorage(assets);
 }
+
+export async function embedAttachmentFile(file) {
+  if(!file?.uri)throw new Error("نشانی یکی از فایل‌های پیوست ثبت نشده است.");
+  const info=await FileSystem.getInfoAsync(file.uri);
+  if(!info.exists)throw new Error("فایل «"+(file.name||"بدون نام")+"» در حافظه پیدا نشد.");
+  return {...file,fileBase64:await FileSystem.readAsStringAsync(file.uri,{encoding:FileSystem.EncodingType.Base64})};
+}
+export async function restoreAttachmentFile(file) {
+  if(!file?.fileBase64)return file;
+  if(!FileSystem.documentDirectory)throw new Error("فضای ذخیره‌سازی برای بازیابی فایل در دسترس نیست.");
+  const meta=getFileMetadata(file);
+  const safeName=meta.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-110)||"restored-file";
+  const uri=FileSystem.documentDirectory+"restore-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e8)+"-"+safeName;
+  await FileSystem.writeAsStringAsync(uri,file.fileBase64,{encoding:FileSystem.EncodingType.Base64});
+  const info=await FileSystem.getInfoAsync(uri);
+  if(!info.exists)throw new Error("بازیابی فایل «"+meta.name+"» تأیید نشد.");
+  const clean={...file,uri,size:Number(info.size||file.size||0)};
+  delete clean.fileBase64;
+  return clean;
+}
+export async function embedCaseAttachments(cases=[]) {
+  return Promise.all(cases.map(async record=>{
+    const files={};
+    for(const [group,list] of Object.entries(record.files||{}))files[group]=await Promise.all((list||[]).map(embedAttachmentFile));
+    return {...record,files};
+  }));
+}
+export async function restoreCaseAttachments(cases=[]) {
+  return Promise.all(cases.map(async record=>{
+    const files={};
+    for(const [group,list] of Object.entries(record.files||{}))files[group]=await Promise.all((list||[]).map(restoreAttachmentFile));
+    return {...record,files};
+  }));
+}
+export async function embedRecordAttachments(records=[]) {
+  return Promise.all(records.map(async record=>({...record,files:await Promise.all((record.files||[]).map(embedAttachmentFile))})));
+}
+export async function restoreRecordAttachments(records=[]) {
+  return Promise.all(records.map(async record=>({...record,files:await Promise.all((record.files||[]).map(restoreAttachmentFile))})));
+}
+export async function embedFinanceAttachments(finance={}) {
+  const result={...finance};
+  for(const key of ["contracts","payments","expenses","checks"])result[key]=await embedRecordAttachments(finance[key]||[]);
+  return result;
+}
+export async function restoreFinanceAttachments(finance={}) {
+  const result={...finance};
+  for(const key of ["contracts","payments","expenses","checks"])result[key]=await restoreRecordAttachments(finance[key]||[]);
+  return result;
+}
