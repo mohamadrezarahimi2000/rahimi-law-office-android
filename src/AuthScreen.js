@@ -65,6 +65,23 @@ export default function AuthScreen({ onAuthenticated }) {
     }
   };
 
+  const checkExistingSession = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const user = await appwriteAccount.get();
+      await onAuthenticated(user);
+    } catch (e) {
+      const message = String(e?.message || "");
+      console.warn("[VakilTime Existing Session Check]", { code: e?.code ?? null, type: e?.type ?? null, message });
+      setError(Number(e?.code) === 401
+        ? "نشست معتبری پیدا نشد؛ ورود را دوباره انجام دهید."
+        : message || "بررسی نشست موجود انجام نشد.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const switchMode = () => {
     setMode(mode === "login" ? "register" : "login");
     setError("");
@@ -112,6 +129,7 @@ export default function AuthScreen({ onAuthenticated }) {
         <TouchableOpacity disabled={busy} onPress={submit} style={[styles.button, busy && { opacity: 0.6 }]}>
           {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buttonText}>{mode === "register" ? "ایجاد حساب و ورود" : "ورود به حساب کاربری"}</Text>}
         </TouchableOpacity>
+        {error.includes("خطای مدیریت نشست") && <TouchableOpacity disabled={busy} onPress={checkExistingSession} style={styles.secondary}><Text style={styles.secondaryText}>بررسی نشست ایجادشده بدون ورود مجدد</Text></TouchableOpacity>}
         <TouchableOpacity disabled={busy} onPress={switchMode} style={styles.secondary}>
           <Text style={styles.secondaryText}>{mode === "login" ? "حساب کاربری ندارید؟ ثبت‌نام کنید" : "قبلاً حساب ساخته‌اید؟ وارد شوید"}</Text>
         </TouchableOpacity>
