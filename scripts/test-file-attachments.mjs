@@ -60,7 +60,7 @@ check("Tap opens image and text preview or Android VIEW intent",()=>{
  assert.match(viewer,/<Pdf/);
  assert.ok(pluginNames.includes("@config-plugins/react-native-pdf"));
  assert.ok(pluginNames.includes("@config-plugins/react-native-blob-util"));
- assert.match(workflow,/react-native-pdf@7\.0\.4/);
+ assert.match(workflow,/react-native-pdf@6\.7\.7/);
  assert.match(viewer,/readAsStringAsync/);
  assert.match(viewer,/getContentUriAsync/);
  assert.match(viewer,/android\.intent\.action\.VIEW/);
