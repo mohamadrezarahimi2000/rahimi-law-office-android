@@ -11,7 +11,7 @@ const PLANS = [
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
   const active = entitlement?.active;
   const unknown = !loading && !entitlement;
-  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",yearly:"اشتراک یک‌ساله",lifetime:"اشتراک دائمی خریداری‌شده قبلی"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
+  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",yearly:"اشتراک یک‌ساله"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.hero}>
@@ -22,9 +22,8 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.permanent ? "دسترسی دائمی خرید قبلی همچنان معتبر است." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
-          {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
         <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
         <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
@@ -40,7 +39,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
         <Text style={styles.note}>{plan.note}</Text>
-        <TouchableOpacity disabled={busy || loading || !entitlement || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || !entitlement || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
+        <TouchableOpacity disabled={busy || loading || !entitlement || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || !entitlement || plan.unavailable) && { opacity: 0.55 }]}>
           {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{"خرید از کافه‌بازار"}</Text>}
         </TouchableOpacity>
       </View>)}
@@ -60,7 +59,6 @@ const styles = StyleSheet.create({
   status: { backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 15, marginBottom: 18, alignItems: "center" },
   statusTitle: { color: C.navy, fontSize: 17, fontWeight: "900" },
   statusText: { color: C.muted, fontSize: 12, marginTop: 6, textAlign: "center" },
-  permanent: { color: C.green, fontWeight: "900", marginTop: 6 },
   refresh: { padding: 9, marginTop: 8 },
   refreshText: { color: C.navy, fontWeight: "800", fontSize: 12 },
   purchaseNotice: { color: C.navy, backgroundColor: "#E8EEF5", borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 12, lineHeight: 20, textAlign: "right" },
