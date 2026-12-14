@@ -26,7 +26,8 @@ export function getFileExtension(file) {
 }
 export function getFileMetadata(file) {
   const extension=getFileExtension(file);
-  const mimeType=String(file?.mimeType||MIME_BY_EXTENSION[extension]||"application/octet-stream").toLowerCase();
+  const declaredMime=String(file?.mimeType||"").toLowerCase();
+  const mimeType=(!declaredMime||declaredMime==="application/octet-stream")?(MIME_BY_EXTENSION[extension]||declaredMime||"application/octet-stream"):declaredMime;
   let type="other";
   if(mimeType==="application/pdf"||extension==="pdf")type="pdf";
   else if(mimeType.startsWith("image/"))type="image";
