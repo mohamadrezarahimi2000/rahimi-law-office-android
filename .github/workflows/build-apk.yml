@@ -42,7 +42,7 @@ jobs:
           python -c "import cairosvg; cairosvg.svg2png(url='assets/icon.svg', write_to='assets/icon.png', output_width=1024, output_height=1024)"
       - name: Inspector 2 - Expo configuration and icon validation
         run: |
-          npx expo config --type public > /tmp/expo-public-config.json
+          npx expo config --type public --json > /tmp/expo-public-config.json
           python - <<'PY'
           import json, struct
           cfg=json.load(open('/tmp/expo-public-config.json'))
