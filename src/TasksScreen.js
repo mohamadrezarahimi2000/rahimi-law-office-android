@@ -3,9 +3,11 @@ import { Alert, ScrollView, Switch, Text, TextInput, TouchableOpacity, View } fr
 import * as Notifications from "expo-notifications";
 import { toLocalDateTime } from "./calendarUtils";
 import JalaliDateTimeField from "./JalaliDateTimeField";
+import FileAttachment from "./FileAttachment";
+import {pickAndCopyFiles} from "./fileUtils";
 
 const C={navy:"#14243A",gold:"#B99A61",line:"#E4E9EF",muted:"#718096",red:"#B54747",green:"#16845B"};
-const blank=()=>({id:"",title:"",description:"",dueDate:"",dueTime:"09:00",priority:"متوسط",status:"در حال انجام",caseId:"",reminder:true,reminderMinutes:"60",notificationId:null});
+const blank=()=>({id:"",title:"",description:"",dueDate:"",dueTime:"09:00",priority:"متوسط",status:"در حال انجام",caseId:"",reminder:true,reminderMinutes:"60",notificationId:null,files:[]});
 const Btn=({label,onPress,primary=false,active=false})=><TouchableOpacity onPress={onPress} style={{padding:10,borderRadius:9,borderWidth:1,borderColor:primary||active?C.navy:C.gold,backgroundColor:primary?"#14243A":active?"#E8EEF5":"#fff",margin:3}}><Text style={{color:primary?"#fff":C.navy,fontWeight:"800",fontSize:12}}>{label}</Text></TouchableOpacity>;
 const Field=({label,value,onChangeText,placeholder,multi=false,keyboardType})=><View style={{marginBottom:9}}><Text style={{color:C.navy,fontSize:12,fontWeight:"800",marginBottom:4}}>{label}</Text><TextInput value={value||""} onChangeText={onChangeText} placeholder={placeholder||label} multiline={multi} keyboardType={keyboardType} textAlign="right" style={{borderWidth:1,borderColor:C.line,borderRadius:9,padding:10,minHeight:42,color:C.navy,textAlignVertical:multi?"top":"center"}}/></View>;
 const Card=({children})=><View style={{backgroundColor:"#fff",borderWidth:1,borderColor:C.line,borderRadius:12,padding:12,marginBottom:10}}>{children}</View>;
@@ -17,6 +19,7 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
  const [filter,setFilter]=useState(initialFilter);
  const [busy,setBusy]=useState(false);
  const patch=(key,value)=>setForm(old=>({...old,[key]:value}));
+ const addFiles=async()=>{try{const picked=await pickAndCopyFiles();if(picked)setForm(old=>({...old,files:[...(old.files||[]),...picked]}));}catch(e){Alert.alert("افزودن فایل",e?.message||"افزودن فایل انجام نشد.");}};
  const visible=useMemo(()=>{
    const now=Date.now();
    return [...tasks].filter(task=>{
@@ -91,6 +94,7 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
      <View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:10}}>{cases.slice(0,30).map(c=><Btn key={c.id} label={c.subject||"پرونده"} active={form.caseId===c.id} onPress={()=>patch("caseId",form.caseId===c.id?"":c.id)}/>)}</View>
      <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:8}}><Text style={{color:C.navy,fontSize:12,fontWeight:"800"}}>فعال‌سازی یادآوری</Text><Switch value={form.reminder} onValueChange={v=>patch("reminder",v)}/></View>
      {form.reminder&&<Field label="یادآوری چند دقیقه قبل از موعد" value={form.reminderMinutes} onChangeText={v=>patch("reminderMinutes",v)} keyboardType="numeric"/>}
+     <Text style={{color:C.navy,fontSize:12,fontWeight:"800",marginTop:8}}>فایل‌ها و مستندات کار</Text><Btn label="＋ افزودن فایل" active onPress={addFiles}/>{(form.files||[]).map((file,i)=><FileAttachment key={file.id||file.uri||String(i)} file={file} onRemove={()=>patch("files",(form.files||[]).filter((_,j)=>j!==i))}/>)}
      <View style={{flexDirection:"row",justifyContent:"flex-end",flexWrap:"wrap"}}><Btn label="انصراف" onPress={reset}/><Btn label={busy?"در حال ذخیره…":"ذخیره کار"} primary onPress={save}/></View>
    </Card>}
    {filter==="یادآوری‌دار"&&<><Text style={{fontSize:15,color:C.navy,fontWeight:"900",marginVertical:8}}>یادآوری جلسات و مهلت‌ها</Text>{reminderEvents.map(event=><Card key={event.id}><Text style={{fontSize:14,color:C.navy,fontWeight:"900",textAlign:"right"}}>{event.title}</Text><Text style={{fontSize:12,color:C.muted,textAlign:"right",marginTop:5}}>{event.jalaliDate||event.date||"—"} · {event.start||"—"} · {event.type||"رویداد"}</Text><Text style={{fontSize:11,color:C.muted,textAlign:"right",marginTop:4}}>تعداد یادآوری: {event.reminders.length}</Text></Card>)}</>}
@@ -102,6 +106,7 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
      return <Card key={task.id}>
        <Text style={{fontSize:15,color:C.navy,fontWeight:"900",textAlign:"right"}}>{task.title}</Text>
        {!!task.description&&<Text style={{fontSize:12,color:C.muted,textAlign:"right",marginTop:5,lineHeight:20}}>{task.description}</Text>}
+       {(task.files||[]).map((file,i)=><FileAttachment key={file.id||file.uri||String(i)} file={file} onRemove={()=>setTasks(tasks.map(x=>x.id===task.id?{...x,files:(x.files||[]).filter((_,j)=>j!==i)}:x))}/>)}
        <Text style={{fontSize:12,color:overdue?C.red:C.muted,textAlign:"right",marginTop:8}}>مهلت: {task.dueDate||"—"} · {task.dueTime||"—"}{overdue?" · سررسید گذشته":""}</Text>
        <Text style={{fontSize:11,color:C.muted,textAlign:"right",marginTop:4}}>اولویت: {task.priority||"متوسط"}{linked?" · پرونده: "+linked.subject:""}</Text>
        <View style={{flexDirection:"row",justifyContent:"flex-end",flexWrap:"wrap",marginTop:8}}>
