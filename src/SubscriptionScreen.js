@@ -21,7 +21,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {false && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
@@ -39,7 +39,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
         <Text style={styles.note}>{plan.note}</Text>
-        <TouchableOpacity disabled={busy || loading || !entitlement || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
+        <TouchableOpacity disabled={busy || loading || !entitlement || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || !entitlement || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
           {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{"خرید از کافه‌بازار"}</Text>}
         </TouchableOpacity>
       </View>)}
