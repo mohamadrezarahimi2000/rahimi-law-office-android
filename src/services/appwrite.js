@@ -15,21 +15,9 @@ export const appwriteAccount = new Account(client);
 export { ID };
 
 export async function callAccountControl(payload) {
-  // Create a short-lived JWT from the active account session and use a
-  // separate Functions client. Appwrite then exposes the authenticated
-  // user context to the Function as x-appwrite-user-jwt.
-  const sessionJwt = await appwriteAccount.createJWT();
-  if (!sessionJwt?.jwt) {
-    throw new Error("نشست احراز هویت‌شده برای بررسی اشتراک در دسترس نیست.");
-  }
-
-  const functionClient = new Client()
-    .setEndpoint(APPWRITE_ENDPOINT)
-    .setProject(APPWRITE_PROJECT_ID)
-    .setPlatform(APPWRITE_PLATFORM)
-    .setJWT(sessionJwt.jwt);
-  const functions = new Functions(functionClient);
-
+  // Reuse the active Appwrite session. A request must not carry both
+  // a session cookie and a JWT; this caused the observed authentication error.
+  const functions = new Functions(client);
   const execution = await functions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
