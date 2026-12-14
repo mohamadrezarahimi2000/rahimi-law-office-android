@@ -65,6 +65,7 @@ export default function App(){
    try{user=await appwriteAccount.get();}
    catch(e){
      const code=Number(e?.code);const type=String(e?.type||"");
+     console.warn("[VakilTime Auth Bootstrap]",{code:Number.isFinite(code)?code:null,type,message:e?.message||"unknown"});
      if(code===401||type==="user_unauthorized"){user=null;}
      else{
        if(mounted){setAuthUser(null);setEntitlement(null);setBootstrapError("ارتباط با سرویس احراز هویت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.");setAuthReady(true);}
