@@ -42,18 +42,6 @@ jobs:
           # Java 17 is provisioned above; disable the optional Foojay toolchain resolver
           # so Gradle does not fetch Gson from Maven Central during rate limiting.
           sed -i '/foojay-resolver-convention/d' android/settings.gradle
-          # Route Maven Central requests through Google's public mirror to avoid
-          # shared-runner HTTP 429 throttling; apply to plugin and dependency repos.
-          python - <<'PY'
-          from pathlib import Path
-          p = Path('android/settings.gradle')
-          s = p.read_text()
-          mirror = 'maven { url "https://maven-central-eu.storage-download.googleapis.com/maven2/" }'
-          s = s.replace('mavenCentral()', mirror + '\\n        mavenCentral()')
-          p.write_text(s)
-          PY
-          echo '--- Verify Maven Central mirror configuration ---'
-          grep -q 'maven-central-eu.storage-download.googleapis.com' android/settings.gradle
           echo '--- Verify Expo autolinking settings ---'
           grep -q 'expo-autolinking-settings' android/settings.gradle
           echo '--- Verify app version configuration ---'
