@@ -20,13 +20,19 @@ export { ID };
 const functions = new Functions(client);
 
 export async function callAccountControl(payload) {
-  const execution = await functions.createExecution({
-    functionId: ACCOUNT_CONTROL_FUNCTION_ID,
-    body: JSON.stringify(payload),
-    async: false,
-    xpath: "/",
-    method: ExecutionMethod.POST,
-  });
+  let execution;
+  try {
+    execution = await functions.createExecution({
+      functionId: ACCOUNT_CONTROL_FUNCTION_ID,
+      body: JSON.stringify(payload),
+      async: false,
+      xpath: "/",
+      method: ExecutionMethod.POST,
+    });
+  } catch (e) {
+    console.warn("[VakilTime Account Control Request]", { code: e?.code ?? null, type: e?.type ?? null, message: e?.message || "unknown" });
+    throw e;
+  }
 
   let result = {};
   try {
@@ -35,7 +41,11 @@ export async function callAccountControl(payload) {
     throw new Error("پاسخ سرویس حساب کاربری قابل خواندن نیست.");
   }
   if (execution.responseStatusCode >= 400 || result.ok !== true) {
-    throw new Error(result.message || result.error || result.code || "درخواست در سرویس حساب کاربری تأیید نشد.");
+    const failure = new Error(result.message || result.error || result.code || "درخواست در سرویس حساب کاربری تأیید نشد.");
+    failure.code = execution.responseStatusCode;
+    failure.type = result.code || "ACCOUNT_CONTROL_REJECTED";
+    console.warn("[VakilTime Account Control Response]", { status: execution.responseStatusCode, type: failure.type, message: failure.message });
+    throw failure;
   }
   return result;
 }
