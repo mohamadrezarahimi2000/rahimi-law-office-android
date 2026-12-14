@@ -12,7 +12,7 @@ const Card=({children})=><View style={{backgroundColor:"#fff",borderWidth:1,bord
 export default function SettingsScreen({settings,setSettings,backupData,onRestore}){
  const [password,setPassword]=useState(""),[profile,setProfile]=useState({...settings.profile}),[cats,setCats]=useState((settings.expenseCategories||["دادرسی","کارشناسی","ابلاغ","تمبر","ایاب‌وذهاب","سایر"]).join("، "));
  const patch=(k,v)=>setProfile(x=>({...x,[k]:v}));
- const save=()=>{setSettings({...settings,profile,currency:settings.currency||"ریال",expenseCategories:cats.split(/[،,]/).map(x=>x.trim()).filter(Boolean)});Alert.alert("تنظیمات","تنظیمات محلی ذخیره شد.");};
+ const save=async()=>{try{const saved=await setSettings({...settings,profile,currency:settings.currency||"ریال",expenseCategories:cats.split(/[،,]/).map(x=>x.trim()).filter(Boolean)});if(saved===false)return;Alert.alert("تنظیمات","اطلاعات با موفقیت ذخیره شد.");}catch(e){Alert.alert("تنظیمات","ذخیره انجام نشد: "+(e?.message||"خطای نامشخص"));}};
  const backup=async()=>{
   if(password.length<10){Alert.alert("رمز پشتیبان","برای رمزگذاری فایل، گذرواژه‌ای حداقل ۱۰ نویسه‌ای وارد کنید.");return;}
   try{
