@@ -5,13 +5,13 @@ const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", mut
 const PLANS = [
   { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
   { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_lifetime", title: "اشتراک دائمی", price: "۴۰۰٬۰۰۰ تومان", note: "پرداخت یک‌باره؛ دسترسی دائمی به برنامه" },
+  { id: "vakiltime_yearly", title: "اشتراک یک‌ساله", price: "۳۹۰٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ تمدید با خرید مجدد" },
 ];
 
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
   const active = entitlement?.active;
   const unknown = !loading && !entitlement;
-  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",lifetime:"اشتراک دائمی"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
+  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",yearly:"اشتراک یک‌ساله",lifetime:"اشتراک دائمی خریداری‌شده قبلی"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.hero}>
@@ -22,7 +22,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.permanent ? "دسترسی دائمی فعال است." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.permanent ? "دسترسی دائمی خرید قبلی همچنان معتبر است." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
@@ -34,7 +34,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <Text style={styles.planTitle}>۳۰ روز دسترسی رایگان</Text>
         <Text style={styles.note}>۳۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
       </View>
-      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۳۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن دائمی نیز با خرید یک‌باره فعال می‌شود.</Text>
+      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۳۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن یک‌ساله با خرید و تأیید پرداخت، ۳۶۵ روز فعال خواهد شد.</Text>
       <Text style={styles.sectionTitle}>پلن‌های اشتراک</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
