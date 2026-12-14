@@ -304,11 +304,9 @@ export default async ({ req, res, log, error }) => {
       // received/been associated with a trial. An already-established account
       // may rebind after reinstall or device replacement; its trial timestamps
       // remain on the account row and are never reset by this operation.
-      if (!deviceRow) {
-        const owners = await findDeviceOwners(deviceHash, adminHeaders);
-        if (owners.some((row) => row.user_id && row.user_id !== userId)) {
-          return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
-        }
+      const owners = await findDeviceOwners(deviceHash, adminHeaders);
+      if (owners.some((row) => row.user_id && row.user_id !== userId)) {
+        return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
       }
       // Re-registration is idempotent only for the already-bound key.
       // A different key/device requires an explicit administrator recovery action,
