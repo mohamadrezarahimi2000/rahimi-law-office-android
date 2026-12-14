@@ -394,7 +394,7 @@ export default async ({ req, res, log, error }) => {
       const planCatalog = {
         vakiltime_monthly: { plan: "monthly", durationDays: 30, permanent: false },
         vakiltime_quarterly: { plan: "quarterly", durationDays: 90, permanent: false },
-        vakiltime_yearly: { plan: "yearly", durationDays: 365, permanent: false },
+        vakiltime_lifetime: { plan: "lifetime", durationDays: 0, permanent: true },
       };
       const product = planCatalog[productId] && products[productId]
         ? { ...products[productId], ...planCatalog[productId] }
