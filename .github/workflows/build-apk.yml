@@ -29,7 +29,7 @@ jobs:
       - name: Install encryption library
         run: npm install crypto-js
       - name: Install Expo SDK-compatible native modules
-        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker expo-intent-launcher @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
+        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker expo-intent-launcher react-native-pdf@6.7.7 react-native-blob-util@0.21.2 @config-plugins/react-native-pdf@12.0.0 @config-plugins/react-native-blob-util@12.0.0 @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
       - name: Inspector 1 - source integrity and feature coverage
         run: node scripts/test-file-attachments.mjs
       - name: Validate Appwrite function syntax
@@ -97,7 +97,11 @@ jobs:
           test "$SIZE" -gt 20000000
           unzip -l "$APK" | grep -q 'classes.dex'
           unzip -l "$APK" | grep -q 'AndroidManifest.xml'
-          echo 'Inspector 3 passed: APK is valid, standalone, and contains compiled Android classes.'
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          test -n "$AAPT"
+          BADGING=$("$AAPT" dump badging "$APK")
+          printf "%s\n" "$BADGING" | grep -F "package: name='ir.rahimivakil1.lawoffice' versionCode='10' versionName='1.2.6'"
+          echo 'Inspector 3 passed: APK integrity, package identity and release version verified.'
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
