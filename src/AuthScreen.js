@@ -29,6 +29,7 @@ export default function AuthScreen({ onAuthenticated }) {
     }
 
     setBusy(true);
+    let stage = mode === "register" ? "ثبت‌نام حساب" : "ورود به حساب";
     try {
       if (mode === "register") {
         await appwriteAccount.create({
@@ -38,18 +39,26 @@ export default function AuthScreen({ onAuthenticated }) {
           name: name.trim(),
         });
       }
+      stage = "ایجاد نشست ورود";
       await appwriteAccount.createEmailPasswordSession({
         email: normalizedEmail,
         password,
       });
+      stage = "دریافت اطلاعات حساب";
       const user = await appwriteAccount.get();
+      stage = "بررسی مجوز حساب و دستگاه";
       await onAuthenticated(user);
     } catch (e) {
       const message = String(e?.message || "");
+      console.warn("[VakilTime Auth]", { stage, code: e?.code ?? null, type: e?.type ?? null, message });
       if (mode === "register" && /already exists|user.*exists|409/i.test(message)) {
         setError("این ایمیل قبلاً ثبت شده است؛ از بخش ورود استفاده کنید.");
+      } else if (/Cookies used in the same request/i.test(message)) {
+        setError("خطای مدیریت نشست در Appwrite رخ داد. مرحله خطا: " + stage + ". اطلاعات ورود دوباره ارسال نشده است؛ برنامه را ببندید و پس از اتصال پایدار دوباره تلاش کنید.");
+      } else if (Number(e?.code) === 401) {
+        setError("ایمیل یا رمز عبور صحیح نیست یا نشست معتبر نیست.");
       } else {
-        setError(message || (mode === "register" ? "ایجاد حساب انجام نشد." : "ایمیل یا رمز عبور صحیح نیست."));
+        setError(message || (mode === "register" ? "ایجاد حساب انجام نشد." : "ورود به حساب انجام نشد."));
       }
     } finally {
       setBusy(false);
