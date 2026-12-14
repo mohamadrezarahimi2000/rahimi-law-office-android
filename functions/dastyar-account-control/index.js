@@ -10,7 +10,7 @@ const TABLES = {
   subscriptions: "vakiltime_subscriptions",
   payments: "vakiltime_payments",
 };
-const TRIAL_MS = 30 * 24 * 60 * 60 * 1000;
+const TRIAL_MS = 20 * 24 * 60 * 60 * 1000;
 
 async function api(path, method, headers, body) {
   const response = await fetch(ENDPOINT + path, {
@@ -58,6 +58,13 @@ async function createRow(table, rowId, data, headers) {
 
 async function patchRow(table, rowId, data, headers) {
   return api(`/tablesdb/${DATABASE_ID}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "PATCH", headers, { data });
+}
+
+async function findDeviceOwners(deviceHash, headers) {
+  const query = JSON.stringify({ method: "equal", attribute: "device_id", values: [deviceHash] });
+  const params = new URLSearchParams({ "queries[]": query, limit: "10" });
+  const result = await api(`/tablesdb/${DATABASE_ID}/tables/${TABLES.devices}/rows?${params.toString()}`, "GET", headers);
+  return Array.isArray(result.rows) ? result.rows : [];
 }
 
 async function validateBazaarInApp(productId, purchaseToken) {
@@ -291,6 +298,12 @@ export default async ({ req, res, log, error }) => {
 
     const deviceHash = deviceHashFor(deviceId);
     if (action === "registerDevice") {
+      // A physical device can be bound to only one account; this prevents
+      // creating fresh trial accounts on the same installation/device.
+      const owners = await findDeviceOwners(deviceHash, adminHeaders);
+      if (owners.some((row) => row.user_id && row.user_id !== userId)) {
+        return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
+      }
       const pendingAdminReset = deviceRow && deviceData.status === "pending-device-registration";
       if (deviceRow && deviceData.device_id !== deviceHash && !pendingAdminReset) {
         // A new Android Keystore key for an account that already has a registered
@@ -373,7 +386,7 @@ export default async ({ req, res, log, error }) => {
         ok: true,
         active: paidActive || trialActive,
         entitlement: paidActive ? "paid" : trialActive ? "trial" : "none",
-        plan: paidActive ? sub.plan : trialActive ? "trial-30-days" : null,
+        plan: paidActive ? sub.plan : trialActive ? "trial-20-days" : null,
         permanent: paidActive && sub.permanent === true,
         expiresAt: paidActive ? sub.expires_at || null : trialActive ? deviceData.trial_ends_at : null,
       }, 200);
