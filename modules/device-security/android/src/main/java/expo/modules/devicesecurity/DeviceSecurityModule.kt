@@ -72,10 +72,20 @@ class DeviceSecurityModule : Module() {
         }
       }
 
-      val privateKey = store.getKey(KEY_ALIAS, null) as java.security.PrivateKey
-      val publicKey = store.getCertificate(KEY_ALIAS).publicKey
-      val keyInfo = KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
-        .getKeySpec(privateKey, KeyInfo::class.java)
+      // Reload after key generation: some Android Keystore providers retain a
+      // stale KeyStore view until it is loaded again.
+      store.load(null)
+      val privateKey = store.getKey(KEY_ALIAS, null) as? java.security.PrivateKey
+        ?: throw IllegalStateException("Device signing key is unavailable.")
+      val certificate = store.getCertificate(KEY_ALIAS)
+        ?: throw IllegalStateException("Device signing certificate is unavailable.")
+      val publicKey = certificate.publicKey
+      // Hardware-backed metadata is informational only. Some OEM Keystore
+      // providers cannot expose KeyInfo even though signing itself works.
+      val hardwareBacked = runCatching {
+        KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
+          .getKeySpec(privateKey, KeyInfo::class.java).isInsideSecureHardware
+      }.getOrDefault(false)
       val publicKeyBase64 = Base64.encodeToString(publicKey.encoded, Base64.NO_WRAP)
       val pemBody = publicKeyBase64.chunked(64).joinToString("\n")
       val deviceId = MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)
@@ -87,7 +97,7 @@ class DeviceSecurityModule : Module() {
         "publicKeyPem" to "-----BEGIN PUBLIC KEY-----\n" + pemBody + "\n-----END PUBLIC KEY-----",
         "publicKeyBase64" to publicKeyBase64,
         "deviceId" to deviceId,
-        "hardwareBacked" to keyInfo.isInsideSecureHardware,
+        "hardwareBacked" to hardwareBacked,
         "attestationChain" to chain,
         "keyAlias" to KEY_ALIAS
       )
@@ -109,16 +119,21 @@ class DeviceSecurityModule : Module() {
       if (!store.containsAlias(KEY_ALIAS)) {
         mapOf("registered" to false, "hardwareBacked" to false, "strongBoxBacked" to false)
       } else {
-        val privateKey = store.getKey(KEY_ALIAS, null) as java.security.PrivateKey
-        val info = KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
-          .getKeySpec(privateKey, KeyInfo::class.java)
-        val publicKey = store.getCertificate(KEY_ALIAS).publicKey
+        store.load(null)
+        val privateKey = store.getKey(KEY_ALIAS, null) as? java.security.PrivateKey
+          ?: throw IllegalStateException("Device signing key is unavailable.")
+        val publicKey = store.getCertificate(KEY_ALIAS)?.publicKey
+          ?: throw IllegalStateException("Device signing certificate is unavailable.")
+        val hardwareBacked = runCatching {
+          KeyFactory.getInstance(privateKey.algorithm, ANDROID_KEYSTORE)
+            .getKeySpec(privateKey, KeyInfo::class.java).isInsideSecureHardware
+        }.getOrDefault(false)
         val deviceId = MessageDigest.getInstance("SHA-256").digest(publicKey.encoded)
           .joinToString("") { "%02x".format(it) }
         mapOf(
           "registered" to true,
           "deviceId" to deviceId,
-          "hardwareBacked" to info.isInsideSecureHardware,
+          "hardwareBacked" to hardwareBacked,
         )
       }
     }
