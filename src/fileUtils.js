@@ -134,3 +134,33 @@ export async function restoreFinanceAttachments(finance={}) {
   for(const key of ["contracts","payments","expenses","checks"])result[key]=await restoreRecordAttachments(finance[key]||[]);
   return result;
 }
+
+export async function downloadAndCopyFile(rawUrl) {
+  let parsed;
+  try { parsed=new URL(String(rawUrl||"").trim()); }
+  catch (_) { throw new Error("نشانی اینترنتی معتبر نیست."); }
+  if(!["http:","https:"].includes(parsed.protocol)||parsed.username||parsed.password)throw new Error("فقط نشانی مستقیم HTTP یا HTTPS قابل استفاده است.");
+  if(!FileSystem.cacheDirectory)throw new Error("فضای موقت دریافت فایل در دسترس نیست.");
+  const pathName=parsed.pathname.split("/").filter(Boolean).pop()||"downloaded-file";
+  let name;
+  try{name=decodeURIComponent(pathName);}catch(_){name=pathName;}
+  const temp=FileSystem.cacheDirectory+"vakiltime-download-"+Date.now().toString(36)+"-"+Math.floor(Math.random()*1e8);
+  try {
+    const response=await FileSystem.downloadAsync(parsed.toString(),temp);
+    const status=Number(response?.status||0);
+    if(status<200||status>=300)throw new Error("سرور فایل را ارسال نکرد. کد پاسخ: "+status);
+    const info=await FileSystem.getInfoAsync(response.uri);
+    if(!info.exists||!Number(info.size))throw new Error("فایل دریافتی خالی یا نامعتبر است.");
+    if(Number(info.size)>50*1024*1024)throw new Error("حجم فایل از سقف ۵۰ مگابایت بیشتر است.");
+    const headers=response.headers||{};
+    const contentType=String(headers["content-type"]||headers["Content-Type"]||"").split(";")[0].trim().toLowerCase();
+    if(!/\.[a-z0-9]{1,10}$/i.test(name)) {
+      const ext=Object.entries(MIME_BY_EXTENSION).find(([,mime])=>mime===contentType)?.[0];
+      if(ext)name+="."+ext;
+    }
+    const files=await copyAssetsToAppStorage([{uri:response.uri,name,size:info.size,mimeType:contentType||MIME_BY_EXTENSION[getFileExtension({name})]||"application/octet-stream"}]);
+    return files[0];
+  } finally {
+    try{await FileSystem.deleteAsync(temp,{idempotent:true});}catch(_){}
+  }
+}
