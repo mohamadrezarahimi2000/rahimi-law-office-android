@@ -1,12 +1,12 @@
 import React, { useMemo, useState } from "react";
-import { Alert, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, ScrollView, Switch, Text, TextInput, TouchableOpacity, View } from "react-native";
 import * as Notifications from "expo-notifications";
 import { toLocalDateTime } from "./calendarUtils";
 import JalaliDateTimeField from "./JalaliDateTimeField";
 
 const C={navy:"#14243A",gold:"#B99A61",line:"#E4E9EF",muted:"#718096",red:"#B54747",green:"#16845B"};
 const blank=()=>({id:"",title:"",description:"",dueDate:"",dueTime:"09:00",priority:"متوسط",status:"در حال انجام",caseId:"",reminder:true,reminderMinutes:"60",notificationId:null});
-const Btn=({label,onPress,primary=false})=><TouchableOpacity onPress={onPress} style={{padding:10,borderRadius:9,borderWidth:1,borderColor:primary?C.navy:C.gold,backgroundColor:primary?C.navy:"#fff",margin:3}}><Text style={{color:primary?"#fff":C.navy,fontWeight:"800",fontSize:12}}>{label}</Text></TouchableOpacity>;
+const Btn=({label,onPress,primary=false,active=false})=><TouchableOpacity onPress={onPress} style={{padding:10,borderRadius:9,borderWidth:1,borderColor:primary||active?C.navy:C.gold,backgroundColor:primary?"#14243A":active?"#E8EEF5":"#fff",margin:3}}><Text style={{color:primary?"#fff":C.navy,fontWeight:"800",fontSize:12}}>{label}</Text></TouchableOpacity>;
 const Field=({label,value,onChangeText,placeholder,multi=false,keyboardType})=><View style={{marginBottom:9}}><Text style={{color:C.navy,fontSize:12,fontWeight:"800",marginBottom:4}}>{label}</Text><TextInput value={value||""} onChangeText={onChangeText} placeholder={placeholder||label} multiline={multi} keyboardType={keyboardType} textAlign="right" style={{borderWidth:1,borderColor:C.line,borderRadius:9,padding:10,minHeight:42,color:C.navy,textAlignVertical:multi?"top":"center"}}/></View>;
 const Card=({children})=><View style={{backgroundColor:"#fff",borderWidth:1,borderColor:C.line,borderRadius:12,padding:12,marginBottom:10}}>{children}</View>;
 
@@ -78,12 +78,13 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],initialFilter="�
      <Text style={{fontSize:16,color:C.navy,fontWeight:"900",marginBottom:12}}>{editing?"ویرایش کار":"ثبت کار جدید"}</Text>
      <Field label="عنوان کار *" value={form.title} onChangeText={v=>patch("title",v)}/>
      <Field label="توضیحات" value={form.description} onChangeText={v=>patch("description",v)} multi/>
-     <JalaliDateTimeField label="مهلت انجام" date={form.dueDate} time={form.dueTime} onDateChange={v=>patch("dueDate",v)} onTimeChange={v=>patch("dueTime",v)} withTime/>
+     <JalaliDateTimeField key={form.id||"new-task"} label="مهلت انجام" date={form.dueDate} time={form.dueTime} onDateChange={v=>patch("dueDate",v)} onTimeChange={v=>patch("dueTime",v)} withTime/>
      <Text style={{color:C.navy,fontSize:12,fontWeight:"800",marginBottom:5}}>اولویت</Text>
      <View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:10}}>{["کم","متوسط","زیاد","فوری"].map(v=><Btn key={v} label={v} active={form.priority===v} onPress={()=>patch("priority",v)}/>)}</View>
      <Text style={{color:C.navy,fontSize:12,fontWeight:"800",marginBottom:5}}>پرونده مرتبط</Text>
      <View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:10}}>{cases.slice(0,30).map(c=><Btn key={c.id} label={c.subject||"پرونده"} active={form.caseId===c.id} onPress={()=>patch("caseId",form.caseId===c.id?"":c.id)}/>)}</View>
-     <Field label="یادآوری چند دقیقه قبل از موعد" value={form.reminderMinutes} onChangeText={v=>patch("reminderMinutes",v)} keyboardType="numeric"/>
+     <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginVertical:8}}><Text style={{color:C.navy,fontSize:12,fontWeight:"800"}}>فعال‌سازی یادآوری</Text><Switch value={form.reminder} onValueChange={v=>patch("reminder",v)}/></View>
+     {form.reminder&&<Field label="یادآوری چند دقیقه قبل از موعد" value={form.reminderMinutes} onChangeText={v=>patch("reminderMinutes",v)} keyboardType="numeric"/>}
      <View style={{flexDirection:"row",justifyContent:"flex-end",flexWrap:"wrap"}}><Btn label="انصراف" onPress={reset}/><Btn label={busy?"در حال ذخیره…":"ذخیره کار"} primary onPress={save}/></View>
    </Card>}
    <View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:10}}>{filters.map(v=><Btn key={v} label={v} active={filter===v} onPress={()=>setFilter(v)}/>)}</View>
