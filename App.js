@@ -108,12 +108,26 @@ export default function App(){
    ]);
  };
  const persist=async next=>{try{await AsyncStorage.setItem(STORE,JSON.stringify(next));setCases(next);return true;}catch(e){console.warn("[VakilTime case persistence]",e);Alert.alert("خطا","ذخیره پرونده و پیوست‌ها انجام نشد. فضای ذخیره‌سازی دستگاه را بررسی کنید.");return false;}};
- const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};
- const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
- const persistSettings=async next=>{const clean=stripAIProviderSettings(next);setSettings(clean);try{await AsyncStorage.setItem(SETTINGS_STORE,JSON.stringify(clean));}catch(e){Alert.alert("خطا","ذخیره تنظیمات انجام نشد.");}};
- const persistAIHistory=async next=>{setAiHistory(next);try{await AsyncStorage.setItem(AI_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره تاریخچه هوش مصنوعی انجام نشد.");}};
+ const persistEvents=async next=>{try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));setEvents(next);return true;}catch(e){console.warn("[VakilTime event persistence]",e);Alert.alert("خطا","ذخیره رویدادها انجام نشد.");return false;}};
+ const persistFinance=async next=>{try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));setFinance(next);return true;}catch(e){console.warn("[VakilTime finance persistence]",e);Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");return false;}};
+ const persistSettings=async next=>{const clean=stripAIProviderSettings(next);try{await AsyncStorage.setItem(SETTINGS_STORE,JSON.stringify(clean));setSettings(clean);return true;}catch(e){console.warn("[VakilTime settings persistence]",e);Alert.alert("خطا","ذخیره تنظیمات انجام نشد.");return false;}};
+ const persistAIHistory=async next=>{try{await AsyncStorage.setItem(AI_STORE,JSON.stringify(next));setAiHistory(next);return true;}catch(e){console.warn("[VakilTime history persistence]",e);Alert.alert("خطا","ذخیره تاریخچه انجام نشد.");return false;}};
  const persistTasks=async next=>{await AsyncStorage.setItem(TASKS_STORE,JSON.stringify(next));setTasks(next);};
- const restoreBackup=async payload=>{try{await persist(payload.cases);await persistEvents(payload.events);await persistFinance(payload.finance);await persistSettings(payload.settings||{currency:"ریال",profile:{}});if(Array.isArray(payload.aiHistory))await persistAIHistory(payload.aiHistory);if(Array.isArray(payload.tasks))await persistTasks(payload.tasks);Alert.alert("بازیابی","اطلاعات نسخه پشتیبان بازیابی شد.");}catch(e){Alert.alert("خطا","بازیابی اطلاعات کامل نشد.");}};
+ const restoreBackup=async payload=>{
+  try{
+   if(!Array.isArray(payload?.cases)||!Array.isArray(payload?.events)||!payload?.finance||typeof payload.finance!=="object")throw new Error("ساختار نسخه پشتیبان معتبر نیست.");
+   const restoredSettings=stripAIProviderSettings(payload.settings||{currency:"ریال",profile:{}});
+   const restoredFinance=payload.finance;
+   const writes=[[STORE,JSON.stringify(payload.cases)],[EVENTS_STORE,JSON.stringify(payload.events)],[FINANCE_STORE,JSON.stringify(restoredFinance)],[SETTINGS_STORE,JSON.stringify(restoredSettings)]];
+   if(Array.isArray(payload.aiHistory))writes.push([AI_STORE,JSON.stringify(payload.aiHistory)]);
+   if(Array.isArray(payload.tasks))writes.push([TASKS_STORE,JSON.stringify(payload.tasks)]);
+   await AsyncStorage.multiSet(writes);
+   setCases(payload.cases);setEvents(payload.events);setFinance(restoredFinance);setSettings(restoredSettings);
+   if(Array.isArray(payload.aiHistory))setAiHistory(payload.aiHistory);
+   if(Array.isArray(payload.tasks))setTasks(payload.tasks);
+   Alert.alert("بازیابی","اطلاعات و پیوست‌های نسخه پشتیبان ذخیره و بازیابی شدند.");
+  }catch(e){console.warn("[VakilTime backup restore]",e);Alert.alert("خطا","بازیابی انجام نشد: "+(e?.message||"خطای ذخیره‌سازی"));}
+ };
  const set=(key,value)=>setForm(old=>({...old,[key]:value}));
  const filtered=useMemo(()=>cases.filter(x=>(x.subject+x.client+x.branch+x.trackingCode+x.caseNumber).toLowerCase().includes(query.toLowerCase())),[cases,query]);
  const newCase=()=>{setForm(blank());setEditing(false);setTab("فرم پرونده");};
