@@ -66,6 +66,7 @@ export default function App(){
    catch(e){
      const code=Number(e?.code);const type=String(e?.type||"");
      console.warn("[VakilTime Auth Bootstrap]",{code:Number.isFinite(code)?code:null,type,message:e?.message||"unknown"});
+     if(/Cookies used in the same request/i.test(String(e?.message||""))){if(mounted){setAuthUser(null);setEntitlement(null);setBootstrapError("تعارض در مدیریت کوکی نشست Appwrite شناسایی شد. برنامه را نبندید؛ پس از چند لحظه گزینه تلاش مجدد را بزنید.");setAuthReady(true);}return;}
      if(code===401||type==="user_unauthorized"){user=null;}
      else{
        if(mounted){setAuthUser(null);setEntitlement(null);setBootstrapError("ارتباط با سرویس احراز هویت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.");setAuthReady(true);}
