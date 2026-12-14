@@ -14,22 +14,12 @@ const client = new Client()
 export const appwriteAccount = new Account(client);
 export { ID };
 
+// Invoke the function with the existing authenticated Appwrite session.
+// Do not mint a second JWT or create a second client: that can cause
+// competing authentication credentials/cookie handling in the same flow.
+const functions = new Functions(client);
+
 export async function callAccountControl(payload) {
-  // Appwrite Functions does not convert an ordinary session cookie into
-  // x-appwrite-user-jwt. Mint a short-lived JWT from the active session and
-  // invoke the function through a separate JWT-authenticated client.
-  const sessionJwt = await appwriteAccount.createJWT();
-  if (!sessionJwt?.jwt) {
-    throw new Error("نشست ورود معتبر نیست؛ دوباره وارد شوید.");
-  }
-
-  const jwtClient = new Client()
-    .setEndpoint(APPWRITE_ENDPOINT)
-    .setProject(APPWRITE_PROJECT_ID)
-    .setPlatform(APPWRITE_PLATFORM)
-    .setJWT(sessionJwt.jwt);
-
-  const functions = new Functions(jwtClient);
   const execution = await functions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
