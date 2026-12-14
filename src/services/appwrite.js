@@ -15,9 +15,21 @@ export const appwriteAccount = new Account(client);
 export { ID };
 
 export async function callAccountControl(payload) {
-  // Reuse the active Appwrite session. A request must not carry both
-  // a session cookie and a JWT; this caused the observed authentication error.
-  const functions = new Functions(client);
+  // Appwrite Functions does not convert an ordinary session cookie into
+  // x-appwrite-user-jwt. Mint a short-lived JWT from the active session and
+  // invoke the function through a separate JWT-authenticated client.
+  const sessionJwt = await appwriteAccount.createJWT();
+  if (!sessionJwt?.jwt) {
+    throw new Error("نشست ورود معتبر نیست؛ دوباره وارد شوید.");
+  }
+
+  const jwtClient = new Client()
+    .setEndpoint(APPWRITE_ENDPOINT)
+    .setProject(APPWRITE_PROJECT_ID)
+    .setPlatform(APPWRITE_PLATFORM)
+    .setJWT(sessionJwt.jwt);
+
+  const functions = new Functions(jwtClient);
   const execution = await functions.createExecution({
     functionId: ACCOUNT_CONTROL_FUNCTION_ID,
     body: JSON.stringify(payload),
