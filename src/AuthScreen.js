@@ -54,7 +54,7 @@ export default function AuthScreen({ onAuthenticated }) {
       if (mode === "register" && /already exists|user.*exists|409/i.test(message)) {
         setError("این ایمیل قبلاً ثبت شده است؛ از بخش ورود استفاده کنید.");
       } else if (/Cookies used in the same request/i.test(message)) {
-        setError("خطای مدیریت نشست در Appwrite رخ داد. مرحله خطا: " + stage + ". اطلاعات ورود دوباره ارسال نشده است؛ برنامه را ببندید و پس از اتصال پایدار دوباره تلاش کنید.");
+        setError("خطای مدیریت نشست در Appwrite رخ داد. مرحله خطا: " + stage + ". برنامه را ببندید و پس از بررسی اتصال، یک‌بار دیگر تلاش کنید.");
       } else if (Number(e?.code) === 401) {
         setError("ایمیل یا رمز عبور صحیح نیست یا نشست معتبر نیست.");
       } else {
