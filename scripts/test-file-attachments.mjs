@@ -94,6 +94,7 @@ check("Launcher icon is centered, circular and has a contained clock face",()=>{
  assert.equal(config.expo.android.adaptiveIcon.foregroundImage,"./assets/icon.png");
  assert.equal(config.expo.version,"1.2.6");
  assert.equal(config.expo.android.versionCode,10);
+ assert.equal(config.expo.android.allowBackup,false);
 });
 check("Storage writes complete before success state is displayed",()=>{
  assert.match(app,/persistEvents=async next=>\{try\{await AsyncStorage\.setItem\(EVENTS_STORE[\s\S]*?setEvents\(next\);return true/);
