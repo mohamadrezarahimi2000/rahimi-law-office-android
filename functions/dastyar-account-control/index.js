@@ -300,9 +300,15 @@ export default async ({ req, res, log, error }) => {
     if (action === "registerDevice") {
       // A physical device can be bound to only one account; this prevents
       // creating fresh trial accounts on the same installation/device.
-      const owners = await findDeviceOwners(deviceHash, adminHeaders);
-      if (owners.some((row) => row.user_id && row.user_id !== userId)) {
-        return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
+      // Block a different account from claiming a device that has already
+      // received/been associated with a trial. An already-established account
+      // may rebind after reinstall or device replacement; its trial timestamps
+      // remain on the account row and are never reset by this operation.
+      if (!deviceRow) {
+        const owners = await findDeviceOwners(deviceHash, adminHeaders);
+        if (owners.some((row) => row.user_id && row.user_id !== userId)) {
+          return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
+        }
       }
       // Reinstall or device change on the SAME authenticated account is allowed.
       // Keep the account's original trial timestamps and subscription record; only
