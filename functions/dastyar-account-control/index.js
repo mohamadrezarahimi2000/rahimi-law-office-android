@@ -60,11 +60,21 @@ async function patchRow(table, rowId, data, headers) {
   return api(`/tablesdb/${DATABASE_ID}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "PATCH", headers, { data });
 }
 
+function parseDeviceHistory(row) {
+  try {
+    const value = JSON.parse(String(row?.device_history || "[]"));
+    return Array.isArray(value) ? value.filter((item) => typeof item === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
 async function findDeviceOwners(deviceHash, headers) {
-  const query = JSON.stringify({ method: "equal", attribute: "device_id", values: [deviceHash] });
-  const params = new URLSearchParams({ "queries[]": query, limit: "10" });
+  const query = JSON.stringify({ method: "limit", values: [1000] });
+  const params = new URLSearchParams({ "queries[]": query });
   const result = await api(`/tablesdb/${DATABASE_ID}/tables/${TABLES.devices}/rows?${params.toString()}`, "GET", headers);
-  return Array.isArray(result.rows) ? result.rows : [];
+  const rows = Array.isArray(result.rows) ? result.rows : [];
+  return rows.filter((row) => row.device_id === deviceHash || parseDeviceHistory(row).includes(deviceHash));
 }
 
 async function validateBazaarInApp(productId, purchaseToken) {
@@ -180,8 +190,12 @@ export default async ({ req, res, log, error }) => {
         await patchRow(TABLES.devices, targetUserId, { status: "revoked" }, adminHeaders);
         return res.json({ ok: true, revoked: true, targetUserId }, 200);
       }
+      const history = new Set(parseDeviceHistory(target.data));
+      const previousDeviceId = String(target.data.device_id || "");
+      if (previousDeviceId && previousDeviceId !== "pending-device-registration") history.add(previousDeviceId);
       await patchRow(TABLES.devices, targetUserId, {
         device_id: "pending-device-registration",
+        device_history: JSON.stringify(Array.from(history).slice(-50)),
         public_key_pem: "",
         hardware_backed: false,
         attestation_status: "reset",
@@ -300,10 +314,9 @@ export default async ({ req, res, log, error }) => {
     if (action === "registerDevice") {
       // A physical device can be bound to only one account; this prevents
       // creating fresh trial accounts on the same installation/device.
-      // Block a different account from claiming a device that has already
-      // received/been associated with a trial. An already-established account
-      // may rebind after reinstall or device replacement; its trial timestamps
-      // remain on the account row and are never reset by this operation.
+      // Block a different account from claiming any current or previously bound device.
+      // Device history is retained when an administrator resets a binding, so a reset
+      // cannot be used to recycle an old device into another free-trial account.
       const owners = await findDeviceOwners(deviceHash, adminHeaders);
       if (owners.some((row) => row.user_id && row.user_id !== userId)) {
         return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
