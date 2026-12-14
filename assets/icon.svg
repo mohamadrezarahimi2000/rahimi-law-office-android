@@ -18,6 +18,8 @@
   <feGaussianBlur stdDeviation="10"/>
  </filter>
 </defs>
+<g transform="translate(512 512) scale(0.72) translate(-512 -512)">
+
 <!-- A centered circular clock face, with transparent corners and generous mask clearance. -->
 <circle cx="512" cy="512" r="458" fill="#07182C" stroke="#D3A24B" stroke-width="18"/>
 <circle cx="512" cy="512" r="438" fill="url(#bezel)" stroke="#684318" stroke-width="8"/>
@@ -64,4 +66,6 @@
 <path d="M342 768 L349 735 L369 751 Z" fill="url(#red)" stroke="#780D20" stroke-width="3" stroke-linejoin="round"/>
 <circle cx="512" cy="512" r="29" fill="url(#bezel)" stroke="#6F4A1A" stroke-width="8"/>
 <circle cx="512" cy="512" r="10" fill="#D51D34"/>
+
+</g>
 </svg>
