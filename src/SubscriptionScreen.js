@@ -10,6 +10,7 @@ const PLANS = [
 
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
   const active = entitlement?.active;
+  const unknown = !loading && !entitlement;
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.hero}>
@@ -19,8 +20,8 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       </View>
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
-          <Text style={styles.statusTitle}>{active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۲۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
+          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {false && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
@@ -29,16 +30,16 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       </View>
       <Text style={styles.sectionTitle}>پلن رایگان</Text>
       <View style={styles.plan}>
-        <Text style={styles.planTitle}>۲۰ روز دسترسی رایگان</Text>
-        <Text style={styles.note}>۲۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
+        <Text style={styles.planTitle}>۳۰ روز دسترسی رایگان</Text>
+        <Text style={styles.note}>۳۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
       </View>
-      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۲۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن دائمی نیز با خرید یک‌باره فعال می‌شود.</Text>
+      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۳۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن دائمی نیز با خرید یک‌باره فعال می‌شود.</Text>
       <Text style={styles.sectionTitle}>پلن‌های اشتراک</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
         <Text style={styles.note}>{plan.note}</Text>
-        <TouchableOpacity disabled={busy || loading || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
+        <TouchableOpacity disabled={busy || loading || !entitlement || entitlement?.permanent || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || entitlement?.permanent || plan.unavailable) && { opacity: 0.55 }]}>
           {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{"خرید از کافه‌بازار"}</Text>}
         </TouchableOpacity>
       </View>)}
