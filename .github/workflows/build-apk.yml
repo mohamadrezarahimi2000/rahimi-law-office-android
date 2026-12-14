@@ -29,7 +29,7 @@ jobs:
       - name: Install encryption library
         run: npm install crypto-js
       - name: Install Expo SDK-compatible native modules
-        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker expo-intent-launcher react-native-pdf@7.0.4 react-native-blob-util@0.21.2 @config-plugins/react-native-pdf@12.0.0 @config-plugins/react-native-blob-util@12.0.0 @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
+        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker expo-intent-launcher react-native-pdf@6.7.7 react-native-blob-util@0.21.2 @config-plugins/react-native-pdf@12.0.0 @config-plugins/react-native-blob-util@12.0.0 @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
       - name: Inspector 1 - source integrity and feature coverage
         run: node scripts/test-file-attachments.mjs
       - name: Validate Appwrite function syntax
