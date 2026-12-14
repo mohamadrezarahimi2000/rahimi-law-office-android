@@ -75,7 +75,7 @@ export default function AuthScreen({ onAuthenticated }) {
     <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.safe}>
       <View style={styles.card}>
         <View style={styles.brandMark}><Text style={styles.markText}>⏱</Text></View>
-        <Text style={styles.title}>وکیل تایم</Text>
+        <Text style={styles.title}>وکیل‌تایم</Text>
         <Text style={styles.subtitle}>ورود و ثبت‌نام با ایمیل و رمز عبور</Text>
         {mode === "register" && (
           <TextInput
