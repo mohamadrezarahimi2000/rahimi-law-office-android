@@ -9,7 +9,7 @@ import * as DocumentPicker from "expo-document-picker";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import * as Calendar from "expo-calendar";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { parseJalaliDate, parseTime, toLocalDateTime, isUpcomingEvent } from "./src/calendarUtils";
 import CalendarScreen from "./src/CalendarScreen";
@@ -32,7 +32,7 @@ let bazaarConnected = false;
 const PLAN_PRODUCTS = {
   vakiltime_monthly: { consume: true },
   vakiltime_quarterly: { consume: true },
-  vakiltime_lifetime: { consume: false },
+  vakiltime_yearly: { consume: true },
 };
 function hearingDateParts(value){
  const parsed=parseJalaliDate(value);
@@ -107,7 +107,7 @@ export default function App(){
      }}
    ]);
  };
- const persist=async next=>{setCases(next);try{await AsyncStorage.setItem(STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره‌سازی محلی انجام نشد.");}};
+ const persist=async next=>{try{await AsyncStorage.setItem(STORE,JSON.stringify(next));setCases(next);return true;}catch(e){console.warn("[VakilTime case persistence]",e);Alert.alert("خطا","ذخیره پرونده و پیوست‌ها انجام نشد. فضای ذخیره‌سازی دستگاه را بررسی کنید.");return false;}};
  const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};
  const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
  const persistSettings=async next=>{const clean=stripAIProviderSettings(next);setSettings(clean);try{await AsyncStorage.setItem(SETTINGS_STORE,JSON.stringify(clean));}catch(e){Alert.alert("خطا","ذخیره تنظیمات انجام نشد.");}};
@@ -118,7 +118,7 @@ export default function App(){
  const filtered=useMemo(()=>cases.filter(x=>(x.subject+x.client+x.branch+x.trackingCode+x.caseNumber).toLowerCase().includes(query.toLowerCase())),[cases,query]);
  const newCase=()=>{setForm(blank());setEditing(false);setTab("فرم پرونده");};
  const editCase=x=>{setForm({...blank(),...x});setEditing(true);setTab("فرم پرونده");};
- const pickFiles=async group=>{try{const r=await DocumentPicker.getDocumentAsync({multiple:true,copyToCacheDirectory:true});if(!r.canceled){const picked=[];for(const a of r.assets){const safeName=String(Date.now())+"-"+a.name.replace(/[^a-zA-Z0-9._-]/g,"_");const uri=FileSystem.documentDirectory+safeName;await FileSystem.copyAsync({from:a.uri,to:uri});picked.push({name:a.name,uri,size:a.size||0,mimeType:a.mimeType||""});}setForm(old=>({...old,files:{...old.files,[group]:[...(old.files?.[group]||[]),...picked]}}));}}catch(e){Alert.alert("خطا","انتخاب یا ذخیره فایل انجام نشد.");}};
+ const pickFiles=async group=>{try{if(!FileSystem.documentDirectory)throw new Error("فضای ذخیره‌سازی برنامه در دسترس نیست.");const r=await DocumentPicker.getDocumentAsync({multiple:true,copyToCacheDirectory:true,type:"*/*"});if(r.canceled)return;const assets=Array.isArray(r.assets)?r.assets:[];if(!assets.length)throw new Error("فایل معتبری انتخاب نشد.");const picked=[];for(let i=0;i<assets.length;i++){const a=assets[i];if(!a.uri)throw new Error("نشانی یکی از فایل‌های انتخاب‌شده معتبر نیست.");const originalName=String(a.name||("document-"+(i+1)));const safeName=originalName.replace(/[^a-zA-Z0-9._-]/g,"_");const target=FileSystem.documentDirectory+Date.now().toString(36)+"-"+i+"-"+Math.floor(Math.random()*1e8)+"-"+safeName;await FileSystem.copyAsync({from:a.uri,to:target});const copied=await FileSystem.getInfoAsync(target);if(!copied.exists)throw new Error("ذخیره فایل «"+originalName+"» تأیید نشد.");picked.push({name:originalName,uri:target,size:Number(a.size||copied.size||0),mimeType:a.mimeType||"application/octet-stream",savedAt:new Date().toISOString()});}setForm(old=>({...old,files:{...old.files,[group]:[...(old.files?.[group]||[]),...picked]}}));Alert.alert("افزودن مستندات",picked.length+" فایل به پرونده افزوده شد. برای ثبت نهایی پیوست‌ها، دکمه «ذخیره پرونده» را بزنید.");}catch(e){console.warn("[VakilTime file picker]",e);Alert.alert("ذخیره مستندات",e?.message||"انتخاب یا ذخیره فایل انجام نشد.");}};
  const setupReminder=async()=>{
    if(!form.reminder||!form.hearingDate||!form.hearingTime)return;
    try{const p=await Notifications.requestPermissionsAsync();if(!p.granted)throw new Error("اجازه اعلان صادر نشد");
@@ -138,8 +138,8 @@ export default function App(){
    }catch(e){Alert.alert("همگام‌سازی تقویم",String(e.message||e));}
  };
  const save=async()=>{if(!form.subject.trim()||!form.client.trim()){Alert.alert("اطلاعات ضروری","تکمیل موضوع پرونده و موکل الزامی است.");return;}
-  const next=editing?cases.map(x=>x.id===form.id?form:x):[form,...cases];await persist(next);
-  await setupReminder();await syncCalendar();setTab("پرونده‌ها");Alert.alert("ثبت پرونده","اطلاعات پرونده در حافظه محلی برنامه ذخیره شد.");
+  const next=editing?cases.map(x=>x.id===form.id?form:x):[form,...cases];const saved=await persist(next);if(!saved)return;
+  await setupReminder();await syncCalendar();setTab("پرونده‌ها");Alert.alert("ثبت پرونده","اطلاعات پرونده و پیوست‌ها با موفقیت ذخیره شد.");
  };
  const dashboard=()=> <><View style={s.hero}><Text style={s.eyebrow}>سامانه مدیریت امور حقوقی و دفتر وکالت</Text><Text style={s.heroTitle}>وکیل‌تایم</Text><Text style={s.heroSub}>حساب: {authUser?.name||authUser?.email||"کاربر"} · {entitlement?.entitlement==="trial"?"دوره آزمایشی":entitlement?.active?"اشتراک فعال":"وضعیت اشتراک نامشخص"}</Text></View><View style={s.stats}><View style={s.stat}><Text style={s.statNum}>{cases.filter(x=>!["مختومه","بایگانی"].includes(x.status)).length}</Text><Text style={s.muted}>پرونده فعال</Text></View><View style={s.stat}><Text style={s.statNum}>{events.filter(e=>isUpcomingEvent({status:e.status,startAt:e.startAt})).length}</Text><Text style={s.muted}>جلسه پیش‌رو</Text></View><View style={s.stat}><Text style={s.statNum}>{tasks.filter(t=>t.status!=="انجام‌شده"&&Number.isFinite(new Date(t.dueAt).getTime())&&new Date(t.dueAt).getTime()<Date.now()).length}</Text><Text style={s.muted}>کار سررسیدشده</Text></View></View><Text style={s.sectionTitle}>دسترسی سریع</Text><View style={s.homeGrid}>{[["پرونده‌ها","▤"],["تقویم","▦"],["کارهای در حال انجام","✓"],["یادآوری‌ها","◷"],["مستندات","▧"],["مالی","◈"],["گزارش‌ها","▥"],["تنظیمات","⚙"],["اشتراک","◇"],["درباره ما","i"]].map(([label,mark])=><TouchableOpacity key={label} onPress={()=>setTab(label)} style={s.homeTile}><Text style={s.homeMark}>{mark}</Text><Text style={s.homeTileText}>{label}</Text></TouchableOpacity>)}</View><Btn primary onPress={newCase}>＋ ثبت پرونده جدید</Btn></>
  const formScreen=()=> <><Text style={s.pageTitle}>{editing?"ویرایش پرونده":"پرونده جدید"}</Text><Section title="اطلاعات اصلی"><Field label="موضوع پرونده *" value={form.subject} onChangeText={v=>set("subject",v)}/><Field label="موکل *" value={form.client} onChangeText={v=>set("client",v)}/><Field label="شماره بایگانی شورا" value={form.archiveCouncil} onChangeText={v=>set("archiveCouncil",v)}/><Field label="شماره بایگانی دادسرا" value={form.archiveProsecutor} onChangeText={v=>set("archiveProsecutor",v)}/><Field label="شماره بایگانی دادگاه بدوی" value={form.archiveTrial} onChangeText={v=>set("archiveTrial",v)}/><Field label="شماره بایگانی دادگاه تجدیدنظر" value={form.archiveAppeal} onChangeText={v=>set("archiveAppeal",v)}/><Field label="شماره بایگانی شعبه اجرای احکام" value={form.archiveExecution} onChangeText={v=>set("archiveExecution",v)}/><Field label="شماره بایگانی سایر مراجع" value={form.archiveOther} onChangeText={v=>set("archiveOther",v)}/><Field label="شعبه" value={form.branch} onChangeText={v=>set("branch",v)}/><Field label="کد رهگیری دادخواست" value={form.trackingCode} onChangeText={v=>set("trackingCode",v)}/></Section>
