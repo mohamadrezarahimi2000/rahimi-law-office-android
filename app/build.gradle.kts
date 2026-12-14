@@ -82,8 +82,8 @@ dependencies {
     implementation("androidx.room:room-ktx:$room")
     ksp("androidx.room:room-compiler:$room")
 
-    // پرداخت درون‌برنامه‌ای کافه‌بازار — نسخه/مختصات باید با مستندات رسمی Poolakey راستی‌آزمایی شود.
-    implementation("ir.cafebazaar.poolakey:poolakey:2.2.0")
+    // پرداخت درون‌برنامه‌ای کافه‌بازار (JitPack؛ مختصات طبق مستندات رسمی بازار)
+    implementation("com.github.cafebazaar.Poolakey:poolakey:2.2.0")
 
     testImplementation("junit:junit:4.13.2")
 }
