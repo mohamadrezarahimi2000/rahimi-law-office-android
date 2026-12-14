@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -146,7 +147,7 @@ fun TasksScreen(vm: AppViewModel) {
     val list = tasks.filter { it.kind == "task" && (f == "همه" || (f == "باز") == !it.isComplete) }
     Box(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp), contentPadding = PaddingValues(top = 8.dp, bottom = 80.dp)) {
-            item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("باز", "انجام‌شده", "همه", "یادداشت‌ها").forEach { FilterChip(f == it, { _ -> f = it }, { Text(it) }) } } }
+            item { Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) { listOf("باز", "انجام‌شده", "همه", "یادداشت‌ها").forEach { FilterChip(f == it, { f = it }, { Text(it) }) } } }
             if (f == "یادداشت‌ها") {
                 val general = notes.filter { it.caseId == null }
                 if (general.isEmpty()) item { Text("یادداشت عمومی ثبت نشده است.") }

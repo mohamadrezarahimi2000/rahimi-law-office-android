@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -96,6 +97,7 @@ class MainActivity : ComponentActivity() {
 
         val tabs = listOf("پرونده‌ها" to Icons.Default.Folder, "تقویم" to Icons.Default.DateRange, "مالی" to Icons.Default.AccountBalanceWallet,
             "کارها" to Icons.Default.CheckCircle, "معرفی" to Icons.Default.Info)
+        val openCase = caseId
         Scaffold(
             snackbarHost = { SnackbarHost(snack) },
             topBar = {
@@ -120,7 +122,7 @@ class MainActivity : ComponentActivity() {
                 when {
                     extra == "subscription" -> SubscriptionScreen(billing)
                     extra == "settings" -> SettingsScreen(lock) { restartAfterRestore() }
-                    caseId != null -> CaseWorkspace(vm, caseId!!) { caseId = null }
+                    openCase != null -> CaseWorkspace(vm, openCase) { caseId = null }
                     else -> when (tab) {
                         0 -> CasesScreen(vm) { caseId = it }
                         1 -> CalendarScreen(vm)
