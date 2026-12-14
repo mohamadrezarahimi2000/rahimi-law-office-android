@@ -304,24 +304,12 @@ export default async ({ req, res, log, error }) => {
       if (owners.some((row) => row.user_id && row.user_id !== userId)) {
         return res.json({ ok: false, code: "DEVICE_ALREADY_USED_FOR_TRIAL", message: "این دستگاه قبلاً به حساب دیگری متصل شده است و امکان دریافت دوره رایگان مجدد وجود ندارد." }, 403);
       }
-      const pendingAdminReset = deviceRow && deviceData.status === "pending-device-registration";
-      if (deviceRow && deviceData.device_id !== deviceHash && !pendingAdminReset) {
-        // A new Android Keystore key for an account that already has a registered
-        // device is treated as a reinstall/device-change attempt. Keep the original
-        // binding and trial record; lock access until an administrator reviews it.
-        if (deviceData.status === "active") {
-          await patchRow(TABLES.devices, userId, { status: "reinstall-detected" }, adminHeaders);
-        }
-        return res.json({
-          ok: false,
-          code: "REINSTALL_OR_DEVICE_CHANGE_DETECTED",
-          message: "نصب مجدد یا تغییر دستگاه شناسایی شد. برای جلوگیری از فعال‌سازی مجدد آزمایشی، دسترسی تا بررسی مدیر مسدود است.",
-          trialPreserved: true,
-        }, 403);
-      }
-      if (deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem) {
-        return res.json({ ok: false, code: "DEVICE_KEY_REPLACEMENT_DENIED" }, 403);
-      }
+      // Reinstall or device change on the SAME authenticated account is allowed.
+      // Keep the account's original trial timestamps and subscription record; only
+      // rotate the device binding and public key. A device already bound to another
+      // account is rejected by findDeviceOwners above.
+      const deviceChanged = Boolean(deviceRow && deviceData.device_id !== deviceHash);
+      const keyRotated = Boolean(deviceRow && deviceData.public_key_pem && deviceData.public_key_pem !== publicKeyPem);
       const chain = Array.isArray(input.attestationChain) ? input.attestationChain : [];
       const record = {
         user_id: userId,
