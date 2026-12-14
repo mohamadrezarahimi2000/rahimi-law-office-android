@@ -91,7 +91,7 @@ export default function App(){
  const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
  const persistSettings=async next=>{setSettings(next);try{await AsyncStorage.setItem(SETTINGS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره تنظیمات انجام نشد.");}};
  const persistAIHistory=async next=>{setAiHistory(next);try{await AsyncStorage.setItem(AI_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره تاریخچه هوش مصنوعی انجام نشد.");}};
- const persistTasks=async next=>{try{await AsyncStorage.setItem(TASKS_STORE,JSON.stringify(next));setTasks(next);}catch(e){Alert.alert("خطا","ذخیره کارهای در حال انجام انجام نشد.");throw e;}};
+ const persistTasks=async next=>{await AsyncStorage.setItem(TASKS_STORE,JSON.stringify(next));setTasks(next);};
  const restoreBackup=async payload=>{try{await persist(payload.cases);await persistEvents(payload.events);await persistFinance(payload.finance);await persistSettings(payload.settings||{currency:"ریال",profile:{}});if(Array.isArray(payload.aiHistory))await persistAIHistory(payload.aiHistory);if(Array.isArray(payload.tasks))await persistTasks(payload.tasks);Alert.alert("بازیابی","اطلاعات نسخه پشتیبان بازیابی شد.");}catch(e){Alert.alert("خطا","بازیابی اطلاعات کامل نشد.");}};
  const set=(key,value)=>setForm(old=>({...old,[key]:value}));
  const filtered=useMemo(()=>cases.filter(x=>(x.subject+x.client+x.branch+x.trackingCode+x.caseNumber).toLowerCase().includes(query.toLowerCase())),[cases,query]);
