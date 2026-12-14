@@ -68,7 +68,7 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
    {text:"انصراف",style:"cancel"},
    {text:"حذف",style:"destructive",onPress:async()=>{if(task.notificationId){try{await Notifications.cancelScheduledNotificationAsync(task.notificationId);}catch(e){}}await setTasks(tasks.filter(x=>x.id!==task.id));}}
  ]);
- const reminderEvents=initialFilter==="یادآوری‌دار"?events.filter(e=>Array.isArray(e.reminders)&&e.reminders.length>0&&e.status!=="لغوشده").sort((a,b)=>String(a.startAt||"").localeCompare(String(b.startAt||""))):[];
+ const reminderEvents=filter==="یادآوری‌دار"?events.filter(e=>Array.isArray(e.reminders)&&e.reminders.length>0&&e.status!=="لغوشده").sort((a,b)=>String(a.startAt||"").localeCompare(String(b.startAt||""))):[];
  const filters=["همه","در حال انجام","انجام‌شده","سررسیدگذشته","یادآوری‌دار"];
  return <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{paddingBottom:26}}>
    <View style={{flexDirection:"row",alignItems:"center",justifyContent:"space-between",marginBottom:12}}>
@@ -88,7 +88,7 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
      {form.reminder&&<Field label="یادآوری چند دقیقه قبل از موعد" value={form.reminderMinutes} onChangeText={v=>patch("reminderMinutes",v)} keyboardType="numeric"/>}
      <View style={{flexDirection:"row",justifyContent:"flex-end",flexWrap:"wrap"}}><Btn label="انصراف" onPress={reset}/><Btn label={busy?"در حال ذخیره…":"ذخیره کار"} primary onPress={save}/></View>
    </Card>}
-   {initialFilter==="یادآوری‌دار"&&<><Text style={{fontSize:15,color:C.navy,fontWeight:"900",marginVertical:8}}>یادآوری جلسات و مهلت‌ها</Text>{reminderEvents.map(event=><Card key={event.id}><Text style={{fontSize:14,color:C.navy,fontWeight:"900",textAlign:"right"}}>{event.title}</Text><Text style={{fontSize:12,color:C.muted,textAlign:"right",marginTop:5}}>{event.jalaliDate||event.date||"—"} · {event.start||"—"} · {event.type||"رویداد"}</Text><Text style={{fontSize:11,color:C.muted,textAlign:"right",marginTop:4}}>تعداد یادآوری: {event.reminders.length}</Text></Card>)}</>}
+   {filter==="یادآوری‌دار"&&<><Text style={{fontSize:15,color:C.navy,fontWeight:"900",marginVertical:8}}>یادآوری جلسات و مهلت‌ها</Text>{reminderEvents.map(event=><Card key={event.id}><Text style={{fontSize:14,color:C.navy,fontWeight:"900",textAlign:"right"}}>{event.title}</Text><Text style={{fontSize:12,color:C.muted,textAlign:"right",marginTop:5}}>{event.jalaliDate||event.date||"—"} · {event.start||"—"} · {event.type||"رویداد"}</Text><Text style={{fontSize:11,color:C.muted,textAlign:"right",marginTop:4}}>تعداد یادآوری: {event.reminders.length}</Text></Card>)}</>}
    <View style={{flexDirection:"row",flexWrap:"wrap",marginBottom:10}}>{filters.map(v=><Btn key={v} label={v} active={filter===v} onPress={()=>setFilter(v)}/>)}</View>
    {visible.length===0?<Card><Text style={{color:C.muted,textAlign:"center"}}>کاری برای نمایش وجود ندارد.</Text></Card>:visible.map(task=>{
      const done=task.status==="انجام‌شده";
