@@ -11,6 +11,7 @@ const PLANS = [
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
   const active = entitlement?.active;
   const unknown = !loading && !entitlement;
+  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",lifetime:"اشتراک دائمی"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
   return (
     <ScrollView contentContainerStyle={styles.wrap}>
       <View style={styles.hero}>
@@ -21,9 +22,9 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.permanent ? "دسترسی دائمی فعال است." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
-          {false && <Text style={styles.permanent}>دسترسی دائمی</Text>}
+          {entitlement?.permanent && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
         <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
         <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
