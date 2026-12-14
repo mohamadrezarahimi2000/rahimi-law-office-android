@@ -17,7 +17,7 @@ export default function AuthScreen({ onAuthenticated }) {
     setError("");
     setNotice("");
     const normalizedEmail = email.trim().toLowerCase();
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(normalizedEmail)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
       setError("نشانی ایمیل را به‌درستی وارد کنید.");
       return;
     }
@@ -54,8 +54,8 @@ export default function AuthScreen({ onAuthenticated }) {
   const verifyCode = async () => {
     setError("");
     setNotice("");
-    const normalizedCode = code.replace(/\\s/g, "");
-    if (!/^\\d{6}$/.test(normalizedCode)) {
+    const normalizedCode = code.replace(/\s/g, "");
+    if (!/^\d{6}$/.test(normalizedCode)) {
       setError("کد ورود باید ۶ رقم باشد.");
       return;
     }
