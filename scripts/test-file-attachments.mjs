@@ -95,6 +95,15 @@ check("Launcher icon is centered, circular and has a contained clock face",()=>{
  assert.equal(config.expo.version,"1.2.6");
  assert.equal(config.expo.android.versionCode,10);
 });
+check("Storage writes complete before success state is displayed",()=>{
+ assert.match(app,/persistEvents=async next=>\{try\{await AsyncStorage\.setItem\(EVENTS_STORE[\s\S]*?setEvents\(next\);return true/);
+ assert.match(app,/persistFinance=async next=>\{try\{await AsyncStorage\.setItem\(FINANCE_STORE[\s\S]*?setFinance\(next\);return true/);
+ assert.match(app,/await AsyncStorage\.multiSet\(writes\)/);
+ assert.match(app,/setCases\(payload\.cases\);setEvents\(payload\.events\);setFinance\(restoredFinance\)/);
+ assert.match(calendar,/const saved=await setEvents\(next\);if\(saved===false\)return/);
+ assert.match(finance,/const saved=await setData\(/);
+ assert.match(settings,/const saved=await setSettings\(/);
+});
 check("The Android build produces an embedded standalone APK",()=>{
  assert.match(workflow,/assembleRelease/);
  assert.match(workflow,/app-release\.apk/);
