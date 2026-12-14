@@ -27,7 +27,9 @@
           "defaultChannel": "case-reminders"
         }
       ],
-      "./plugins/with-vakiltime-billing.js"
+      "./plugins/with-vakiltime-billing.js",
+      "@config-plugins/react-native-blob-util",
+      "@config-plugins/react-native-pdf"
     ],
     "extra": {
       "eas": {}
