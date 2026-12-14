@@ -6,9 +6,13 @@ export async function registerSecureDevice(user) {
     action: "issueChallenge",
     forAction: "registerDevice",
   });
-  const keyInfo = await DeviceSecurity.createKeyPair(challenge.nonce);
-  const timestamp = Date.now();
-  const signedPayload = [
+
+  // Android may restore application data after reinstall/device migration while
+  // the Android Keystore private key itself is not restorable. Repair an orphaned
+  // alias by deleting it and generating a fresh signing key before registration.
+  let keyInfo = await DeviceSecurity.createKeyPair(challenge.nonce);
+  let timestamp = Date.now();
+  let signedPayload = [
     "registerDevice",
     challenge.challengeId,
     challenge.nonce,
@@ -16,7 +20,24 @@ export async function registerSecureDevice(user) {
     keyInfo.deviceId,
     String(timestamp),
   ].join(".");
-  const signature = await DeviceSecurity.sign(signedPayload);
+  let signature;
+  try {
+    signature = await DeviceSecurity.sign(signedPayload);
+  } catch (firstError) {
+    await DeviceSecurity.deleteKey();
+    keyInfo = await DeviceSecurity.createKeyPair(challenge.nonce);
+    timestamp = Date.now();
+    signedPayload = [
+      "registerDevice",
+      challenge.challengeId,
+      challenge.nonce,
+      user.$id,
+      keyInfo.deviceId,
+      String(timestamp),
+    ].join(".");
+    signature = await DeviceSecurity.sign(signedPayload);
+  }
+
   const result = await callAccountControl({
     action: "registerDevice",
     challengeId: challenge.challengeId,
@@ -37,7 +58,7 @@ export async function signedAccountAction(user, action, extra = {}) {
   });
   const keyInfo = await DeviceSecurity.getKeyStatus();
   if (!keyInfo.registered || !keyInfo.deviceId) {
-    throw new Error("کلید امنیتی این دستگاه ثبت نشده است.");
+    throw new Error("کلید امنیتی این دستگاه ثبت نشده است؛ یک‌بار خارج شوید و دوباره وارد شوید.");
   }
   const timestamp = Date.now();
   const signedPayload = [
