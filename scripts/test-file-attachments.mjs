@@ -22,6 +22,15 @@ check("Case form renders the shared clickable file component",()=>{
  assert.match(app,/<FileAttachment[^>]+file=\{f\}/);
  assert.match(app,/pickAndCopyFiles/);
 });
+check("Document center aggregates all records and supports internet file import",()=>{
+ assert.match(docs,/sourceType:"case"/);
+ assert.match(docs,/sourceType:"event"/);
+ assert.match(docs,/sourceType:"task"/);
+ assert.match(docs,/sourceType:"finance"/);
+ assert.match(docs,/downloadAndCopyFile/);
+ assert.match(utils,/downloadAsync/);
+ assert.match(utils,/50\*1024\*1024/);
+});
 check("Document center uses the same component and shared importer",()=>{
  assert.match(docs,/import FileAttachment from "\.\/FileAttachment"/);
  assert.match(docs,/<FileAttachment[^>]+file=\{d\}/);
