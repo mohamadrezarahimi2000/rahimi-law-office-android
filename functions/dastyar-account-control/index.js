@@ -37,7 +37,13 @@ const signedText = (action, challengeId, nonce, userId, deviceId, time) =>
 
 async function getRow(table, rowId, headers) {
   try {
-    return await api(`/tablesdb/${DATABASE_ID}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "GET", headers);
+    const row = await api(`/tablesdb/${DATABASE_ID}/tables/${table}/rows/${encodeURIComponent(rowId)}`, "GET", headers);
+    if (!row) return null;
+    // Appwrite TablesDB returns row columns at the top level, not under
+    // "data". Normalize both response shapes for all entitlement checks.
+    if (row.data && typeof row.data === "object") return row;
+    const { $id, $sequence, $tableId, $databaseId, $createdAt, $updatedAt, $permissions, ...data } = row;
+    return { ...row, data };
   } catch (e) {
     if (e.status === 404) return null;
     throw e;
