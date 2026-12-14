@@ -29,7 +29,9 @@ jobs:
       - name: Install encryption library
         run: npm install crypto-js
       - name: Install Expo SDK-compatible native modules
-        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
+        run: npx expo install expo-notifications expo-calendar expo-document-picker expo-file-system expo-sharing expo-print expo-secure-store expo-image-picker expo-intent-launcher @react-native-async-storage/async-storage react-native-appwrite react-native-url-polyfill
+      - name: Inspector 1 - source integrity and feature coverage
+        run: node scripts/test-file-attachments.mjs
       - name: Validate Appwrite function syntax
         run: node --check functions/dastyar-account-control/index.js
       - name: Test calendar date and conflict utilities
@@ -38,6 +40,19 @@ jobs:
         run: |
           python -m pip install --quiet cairosvg
           python -c "import cairosvg; cairosvg.svg2png(url='assets/icon.svg', write_to='assets/icon.png', output_width=1024, output_height=1024)"
+      - name: Inspector 2 - Expo configuration and icon validation
+        run: |
+          npx expo config --type public > /tmp/expo-public-config.json
+          python - <<'PY'
+          import json, struct
+          cfg=json.load(open('/tmp/expo-public-config.json'))
+          assert cfg['icon'].endswith('assets/icon.png') or cfg['icon'].endswith('icon.png')
+          png=open('assets/icon.png','rb').read(24)
+          assert png[:8] == b'\\x89PNG\\r\\n\\x1a\\n'
+          width,height=struct.unpack('>II',png[16:24])
+          assert width == 1024 and height == 1024, (width,height)
+          print('Inspector 2 passed: Expo config and 1024px launcher icon are valid.')
+          PY
       - name: Generate Android project
         run: |
           npx expo prebuild --clean --platform android
@@ -72,6 +87,17 @@ jobs:
           done
           echo "Release APK build failed after four attempts."
           exit 1
+      - name: Inspector 3 - release package integrity
+        run: |
+          APK=android/app/build/outputs/apk/release/app-release.apk
+          test -s "$APK"
+          unzip -t "$APK" | tail -n 2
+          SIZE=$(stat -c%s "$APK")
+          echo "Release APK size: $SIZE bytes"
+          test "$SIZE" -gt 20000000
+          unzip -l "$APK" | grep -q 'classes.dex'
+          unzip -l "$APK" | grep -q 'AndroidManifest.xml'
+          echo 'Inspector 3 passed: APK is valid, standalone, and contains compiled Android classes.'
       - name: Upload standalone APK
         uses: actions/upload-artifact@v4
         with:
