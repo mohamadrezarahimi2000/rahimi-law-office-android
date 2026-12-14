@@ -33,12 +33,11 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
  const save=async()=>{
    if(busy)return;
    setBusy(true);
+   let notificationId=null;
    try{
      if(!form.title.trim())throw new Error("عنوان کار را وارد کنید.");
      const due=toLocalDateTime(form.dueDate,form.dueTime);
      if(!Number.isFinite(due.getTime()))throw new Error("تاریخ و ساعت معتبر نیست.");
-     let notificationId=null;
-     if(editing&&form.notificationId){try{await Notifications.cancelScheduledNotificationAsync(form.notificationId);}catch(e){}}
      if(form.reminder){
        const permission=await Notifications.requestPermissionsAsync();
        if(permission.granted){
@@ -52,21 +51,27 @@ export default function TasksScreen({tasks=[],setTasks,cases=[],events=[],initia
          }
        }
      }
+     const previousNotificationId=editing?form.notificationId:null;
      const row={...form,id:form.id||String(Date.now()),title:form.title.trim(),dueAt:due.toISOString(),notificationId};
      const next=editing?tasks.map(x=>x.id===row.id?row:x):[...tasks,row];
      await setTasks(next);
+     if(previousNotificationId){try{await Notifications.cancelScheduledNotificationAsync(previousNotificationId);}catch(e){}}
      reset();
-   }catch(e){Alert.alert("ذخیره کار",e?.message||"ذخیره اطلاعات انجام نشد.");}
-   finally{setBusy(false);}
+   }catch(e){
+     if(notificationId){try{await Notifications.cancelScheduledNotificationAsync(notificationId);}catch(cancelError){}}
+     Alert.alert("ذخیره کار",e?.message||"ذخیره اطلاعات انجام نشد.");
+   }finally{setBusy(false);}
  };
  const edit=task=>{setForm({...blank(),...task});setEditing(true);setShowForm(true);};
  const complete=async task=>{
-   if(task.notificationId){try{await Notifications.cancelScheduledNotificationAsync(task.notificationId);}catch(e){}}
-   await setTasks(tasks.map(x=>x.id===task.id?{...x,status:"انجام‌شده",notificationId:null,completedAt:new Date().toISOString()}:x));
+   try{
+     await setTasks(tasks.map(x=>x.id===task.id?{...x,status:"انجام‌شده",notificationId:null,completedAt:new Date().toISOString()}:x));
+     if(task.notificationId){try{await Notifications.cancelScheduledNotificationAsync(task.notificationId);}catch(e){}}
+   }catch(e){Alert.alert("به‌روزرسانی کار",e?.message||"ذخیره وضعیت انجام کار ناموفق بود.");}
  };
  const remove=task=>Alert.alert("حذف کار","این کار حذف شود؟",[
    {text:"انصراف",style:"cancel"},
-   {text:"حذف",style:"destructive",onPress:async()=>{if(task.notificationId){try{await Notifications.cancelScheduledNotificationAsync(task.notificationId);}catch(e){}}await setTasks(tasks.filter(x=>x.id!==task.id));}}
+   {text:"حذف",style:"destructive",onPress:async()=>{try{await setTasks(tasks.filter(x=>x.id!==task.id));if(task.notificationId){try{await Notifications.cancelScheduledNotificationAsync(task.notificationId);}catch(e){}}}catch(e){Alert.alert("حذف کار",e?.message||"حذف کار انجام نشد.");}}}
  ]);
  const reminderEvents=filter==="یادآوری‌دار"?events.filter(e=>Array.isArray(e.reminders)&&e.reminders.length>0&&e.status!=="لغوشده").sort((a,b)=>String(a.startAt||"").localeCompare(String(b.startAt||""))):[];
  const filters=["همه","در حال انجام","انجام‌شده","سررسیدگذشته","یادآوری‌دار"];
