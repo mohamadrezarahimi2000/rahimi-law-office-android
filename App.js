@@ -47,8 +47,9 @@ export default function App(){
  const [tab,setTab]=useState("خانه"),[cases,setCases]=useState([]),[events,setEvents]=useState([]),[finance,setFinance]=useState({contracts:[],payments:[],expenses:[],checks:[]}),[settings,setSettings]=useState({currency:"ریال",profile:{}}),[aiHistory,setAiHistory]=useState([]),[query,setQuery]=useState(""),[form,setForm]=useState(blank()),[editing,setEditing]=useState(false),[loading,setLoading]=useState(true);
  const splashAnim=useRef(new Animated.Value(0)).current;
  useEffect(()=>{Animated.timing(splashAnim,{toValue:1,duration:650,useNativeDriver:true}).start();},[splashAnim]);
- const [authUser,setAuthUser]=useState(null),[authReady,setAuthReady]=useState(false),[entitlement,setEntitlement]=useState(null),[entitlementLoading,setEntitlementLoading]=useState(false),[billingBusy,setBillingBusy]=useState(false),[accessError,setAccessError]=useState("");
+ const [authUser,setAuthUser]=useState(null),[authReady,setAuthReady]=useState(false),[entitlement,setEntitlement]=useState(null),[entitlementLoading,setEntitlementLoading]=useState(false),[billingBusy,setBillingBusy]=useState(false),[accessError,setAccessError]=useState(""),[bootstrapError,setBootstrapError]=useState(""),[authCheckKey,setAuthCheckKey]=useState(0);
  useEffect(()=>{let mounted=true;(async()=>{
+   setAuthReady(false);setBootstrapError("");
    try{
      const raw=await AsyncStorage.getItem(STORE);if(raw)setCases(JSON.parse(raw));
      const eraw=await AsyncStorage.getItem(EVENTS_STORE);if(eraw)setEvents(JSON.parse(eraw));
@@ -58,29 +59,30 @@ export default function App(){
    }catch(e){}
    if(mounted)setLoading(false);
    let user=null;
-   try{user=await appwriteAccount.get();}catch(e){}
+   try{user=await appwriteAccount.get();}
+   catch(e){
+     const code=Number(e?.code);const type=String(e?.type||"");
+     if(code===401||type==="user_unauthorized"){user=null;}
+     else{
+       if(mounted){setAuthUser(null);setEntitlement(null);setBootstrapError("ارتباط با سرویس احراز هویت برقرار نشد. اتصال اینترنت را بررسی و دوباره تلاش کنید.");setAuthReady(true);}
+       return;
+     }
+   }
    if(!mounted)return;
    if(user){
-     setAuthUser(user);
-     setEntitlementLoading(true);
-     try{
-       const status=await initializeEntitlement(user);
-       if(mounted){setEntitlement(status);setAccessError("");}
-     }catch(e){
-       if(mounted){setEntitlement(null);setAccessError(e?.message||"بررسی حساب یا اشتراک انجام نشد.");}
-     }finally{
-       if(mounted){setAuthReady(true);setEntitlementLoading(false);}
-     }
+     setAuthUser(user);setEntitlementLoading(true);
+     try{const status=await initializeEntitlement(user);if(mounted){setEntitlement(status);setAccessError("");}}
+     catch(e){if(mounted){setEntitlement(null);setAccessError(e?.message||"بررسی حساب، دستگاه یا اشتراک انجام نشد.");}}
+     finally{if(mounted){setAuthReady(true);setEntitlementLoading(false);}}
    }else{
-     setAuthUser(null);
-     if(mounted)setAuthReady(true);
+     setAuthUser(null);setEntitlement(null);if(mounted)setAuthReady(true);
    }
- })();return()=>{mounted=false;};},[]);
+ })();return()=>{mounted=false;};},[authCheckKey]);
  const handleAuthenticated=async user=>{setAuthUser(user);setAccessError("");setEntitlementLoading(true);try{const status=await initializeEntitlement(user);setEntitlement(status);setTab("خانه");}catch(e){setEntitlement(null);setAccessError(e?.message||"بررسی حساب یا اشتراک انجام نشد.");}finally{setEntitlementLoading(false);}};
  const refreshAccess=async()=>{if(!authUser)return;setEntitlementLoading(true);setAccessError("");try{const status=await initializeEntitlement(authUser);setEntitlement(status);}catch(e){setAccessError(e?.message||"بررسی اشتراک انجام نشد.");}finally{setEntitlementLoading(false);}};
  const buyPlan=async productId=>{if(!authUser)return;const product=PLAN_PRODUCTS[productId];if(!product)return;setBillingBusy(true);setAccessError("");try{if(!bazaarConnected){await CafeBilling.connect(null);bazaarConnected=true;}const purchase=await CafeBilling.purchaseProduct(productId,"vakiltime:"+authUser.$id);const verified=await signedAccountAction(authUser,"verifyPurchase",{productId,purchaseToken:purchase.purchaseToken,orderId:purchase.orderId});if(product.consume){try{await CafeBilling.consumeProduct(purchase.purchaseToken);}catch(e){Alert.alert("خرید ثبت شد","اشتراک در سرور فعال شده است؛ تکمیل ثبت خرید در کافه‌بازار در مراجعه بعدی دوباره تلاش می‌شود.");}}await refreshAccess();if(verified.ok)Alert.alert("اشتراک","پرداخت تأیید و اشتراک فعال شد.");}catch(e){setAccessError(e?.message||"فرایند خرید کامل نشد.");Alert.alert("خرید ناموفق",e?.message||"تأیید خرید انجام نشد.");}finally{setBillingBusy(false);}};
  const restorePurchases=async()=>{if(!authUser)return;setBillingBusy(true);setAccessError("");try{if(!bazaarConnected){await CafeBilling.connect(null);bazaarConnected=true;}const purchases=await CafeBilling.getPurchasedProducts();let restored=0;for(const purchase of purchases){const product=PLAN_PRODUCTS[purchase.productId];if(!product)continue;await signedAccountAction(authUser,"verifyPurchase",{productId:purchase.productId,purchaseToken:purchase.purchaseToken,orderId:purchase.orderId});if(product.consume)await CafeBilling.consumeProduct(purchase.purchaseToken);restored++;}await refreshAccess();Alert.alert("بازیابی خرید",restored?"خریدهای معتبر بررسی شدند.":"خرید تأییدنشده‌ای برای بازیابی پیدا نشد.");}catch(e){setAccessError(e?.message||"بازیابی خرید انجام نشد.");Alert.alert("بازیابی خرید",e?.message||"عملیات بازیابی ناموفق بود.");}finally{setBillingBusy(false);}};
- const logout=async()=>{setTab("خانه");Alert.alert("نشست محفوظ است","نشست این دستگاه حفظ شد.");};
+ const logout=async()=>{try{await appwriteAccount.deleteSession({sessionId:"current"});}catch(e){if(Number(e?.code)!==401){Alert.alert("خروج انجام نشد","ارتباط با سرویس برقرار نیست؛ برای حفظ وضعیت حساب دوباره تلاش کنید.");return;}}setAuthUser(null);setEntitlement(null);setAccessError("");setBootstrapError("");setTab("خانه");};
  const persist=async next=>{setCases(next);try{await AsyncStorage.setItem(STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره‌سازی محلی انجام نشد.");}};
  const persistEvents=async next=>{setEvents(next);try{await AsyncStorage.setItem(EVENTS_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره رویدادها انجام نشد.");}};
  const persistFinance=async next=>{setFinance(next);try{await AsyncStorage.setItem(FINANCE_STORE,JSON.stringify(next));}catch(e){Alert.alert("خطا","ذخیره اطلاعات مالی انجام نشد.");}};
@@ -131,6 +133,7 @@ export default function App(){
  const aboutScreen=()=> <><Text style={s.pageTitle}>درباره ما</Text><View style={s.card}><Text style={s.aboutBrand}>وکیل‌تایم</Text><Text style={s.aboutText}>وکیل‌تایم، سامانه‌ای برای مدیریت و سامان‌دهی امور دفتر وکالت است که با هدف تسهیل ثبت و پیگیری پرونده‌ها، مدیریت جلسات، تنظیم برنامه‌های کاری، نگهداری مستندات و کنترل امور مالی طراحی شده است.</Text><Text style={s.aboutText}>این نرم‌افزار با تمرکز بر نیازهای عملی و حرفه‌ای دفاتر وکالت، تلاش می‌کند بخش‌های مختلف فعالیت‌های روزمره حقوقی را در محیطی یکپارچه، منظم و قابل دسترس گردآوری کند.</Text><View style={s.aboutDivider}/><Text style={s.aboutProducer}>تهیه‌کننده و طراح: محمدرضا رحیمی</Text></View></>
  const trialMode=entitlement?.entitlement==="trial"&&entitlement?.active===true;
  let content=tab==="خانه"?dashboard():tab==="پرونده‌ها"?listScreen():tab==="فرم پرونده"?formScreen():tab==="تقویم"?calendarScreen():tab==="مالی"?financeScreen():tab==="تنظیمات"?settingsScreen():tab==="هوش مصنوعی"?aiScreen():tab==="اسناد"?documentsScreen():tab==="اشتراک"?subscriptionScreen():tab==="درباره ما"?aboutScreen():generic(tab,"بخش در حال توسعه",["مدیریت و دسته‌بندی","جست‌وجو و گزارش‌گیری","تنظیمات دسترسی"]);
+ if(bootstrapError)return <SafeAreaView style={s.safe}><StatusBar backgroundColor={C.navy} barStyle="light-content"/><View style={{flex:1,justifyContent:"center",padding:24}}><View style={s.card}><Text style={s.pageTitle}>عدم برقراری ارتباط</Text><Text style={s.note}>{bootstrapError}</Text><Btn primary onPress={()=>setAuthCheckKey(v=>v+1)}>تلاش مجدد</Btn></View></View></SafeAreaView>;
  if(loading||!authReady)return <SafeAreaView style={[s.safe,{backgroundColor:C.navy}]}><StatusBar backgroundColor={C.navy} barStyle="light-content"/><View style={{flex:1,alignItems:"center",justifyContent:"center",padding:28}}><Animated.View style={[s.splashMark,{opacity:splashAnim,transform:[{scale:splashAnim.interpolate({inputRange:[0,1],outputRange:[0.82,1]})}]}]}><Text style={s.splashMarkText}>و</Text></Animated.View><Text style={s.splashTitle}>وکیل تایم</Text><Text style={s.splashSubtitle}>سامانه مدیریت امور حقوقی و دفتر وکالت</Text><ActivityIndicator size="large" color={C.gold} style={{marginTop:34}}/><Text style={s.splashStatus}>در حال بررسی حساب و برقراری ارتباط با سرویس…</Text><Text style={s.splashProducer}>تهیه‌کننده: محمدرضا رحیمی</Text></View></SafeAreaView>;
  if(!authUser)return <AuthScreen onAuthenticated={handleAuthenticated}/>;
  if(entitlementLoading&&!entitlement)return <SafeAreaView style={s.safe}><View style={{flex:1,alignItems:"center",justifyContent:"center"}}><ActivityIndicator size="large" color={C.navy}/><Text style={s.note}>در حال بررسی حساب کاربری…</Text></View></SafeAreaView>;
