@@ -87,6 +87,7 @@ check("Android intent launcher is included in build dependencies",()=>{
 check("Launcher icon is centered, circular and has a contained clock face",()=>{
  assert.match(icon,/viewBox="0 0 1024 1024"/);
  assert.match(icon,/<circle cx="512" cy="512" r="458"/);
+ assert.match(icon,/<g transform="translate\(512 512\) scale\(0\.72\) translate\(-512 -512\)">/);
  assert.match(icon,/<circle cx="512" cy="512" r="408"/);
  assert.doesNotMatch(icon,/hen|chick|rooster/i);
  assert.equal(config.expo.icon,"./assets/icon.png");
