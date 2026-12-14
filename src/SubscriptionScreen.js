@@ -20,7 +20,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
       <View style={styles.status}>
         {loading ? <ActivityIndicator color={C.navy}/> : <>
           <Text style={styles.statusTitle}>{active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۲۰روزه؛ فقط یک‌بار برای یک حساب و یک دستگاه" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
+          <Text style={styles.statusText}>{entitlement?.entitlement === "trial" ? "پلن رایگان ۲۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? (entitlement?.plan || "اشتراک خریداری‌شده") : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
           {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
           {false && <Text style={styles.permanent}>دسترسی دائمی</Text>}
         </>}
@@ -32,7 +32,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <Text style={styles.planTitle}>۲۰ روز دسترسی رایگان</Text>
         <Text style={styles.note}>۲۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
       </View>
-      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۲۰روزه فقط یک‌بار برای یک حساب و یک دستگاه فعال می‌شود. هیچ پلن دائمی وجود ندارد.</Text>
+      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۲۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. هیچ پلن دائمی وجود ندارد.</Text>
       <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
