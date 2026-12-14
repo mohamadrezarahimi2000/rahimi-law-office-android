@@ -4,8 +4,8 @@ import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet
 const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B" };
 const PLANS = [
   { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
-  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۴۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_yearly", title: "اشتراک یک‌ساله", price: "۳۹۹٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ تمدید با خرید مجدد" },
+  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
+  { id: "vakiltime_lifetime", title: "اشتراک دائمی", price: "۴۰۰٬۰۰۰ تومان", note: "پرداخت یک‌باره؛ دسترسی دائمی به برنامه" },
 ];
 
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
@@ -32,8 +32,8 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         <Text style={styles.planTitle}>۲۰ روز دسترسی رایگان</Text>
         <Text style={styles.note}>۲۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
       </View>
-      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۲۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. هیچ پلن دائمی وجود ندارد.</Text>
-      <Text style={styles.sectionTitle}>پلن‌های خریداری‌شدنی</Text>
+      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۲۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن دائمی نیز با خرید یک‌باره فعال می‌شود.</Text>
+      <Text style={styles.sectionTitle}>پلن‌های اشتراک</Text>
       {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
         <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
         <Text style={styles.price}>{plan.price}</Text>
@@ -43,7 +43,7 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
         </TouchableOpacity>
       </View>)}
       {!!error && <Text style={styles.error}>{error}</Text>}
-      <Text style={styles.disclaimer}>تأیید پرداخت و فعال‌سازی اشتراک در سرور انجام می‌شود. قیمت کالاها در پنل کافه‌بازار باید به ریال و مطابق مبلغ تومانی بالا ثبت شود.</Text>
+      <Text style={styles.disclaimer}>تأیید پرداخت و فعال‌سازی اشتراک در سرور انجام می‌شود. برای فعال‌سازی خرید، شناسه و قیمت هر محصول باید در پنل کافه‌بازار دقیقاً مطابق همین پلن ثبت شده باشد.</Text>
       <TouchableOpacity onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>بازگشت به برنامه</Text></TouchableOpacity>
     </ScrollView>
   );
