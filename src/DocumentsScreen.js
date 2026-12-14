@@ -1,7 +1,7 @@
 import React,{useMemo,useState} from "react";
 import {View,Text,TextInput,TouchableOpacity,ScrollView,Alert} from "react-native";
 import * as Sharing from "expo-sharing";
-import * as FileSystem from "expo-file-system";
+import * as FileSystem from "expo-file-system/legacy";
 import * as ImagePicker from "expo-image-picker";
 import * as DocumentPicker from "expo-document-picker";
 const navy="#14243A",gold="#B99A61",line="#E4E9EF",muted="#718096";
