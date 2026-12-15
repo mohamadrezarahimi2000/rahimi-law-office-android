@@ -29,11 +29,7 @@ const LEGACY_AI_PROVIDERS=["openai","anthropic","gemini","qwen","deepseek","grok
 const stripAIProviderSettings=value=>{const clean={...(value||{})};delete clean.aiProviders;delete clean.activeAIProvider;return clean;};
 const TASKS_STORE="rahimi_tasks_v1";
 let bazaarConnected = false;
-const PLAN_PRODUCTS = {
-  vakiltime_monthly: { consume: true },
-  vakiltime_quarterly: { consume: true },
-  vakiltime_yearly: { consume: true },
-};
+const PLAN_PRODUCTS = { vakiltime_yearly: { consume: true } };
 function hearingDateParts(value){
  const parsed=parseJalaliDate(value);
  const [y,m,d]=parsed.isoDate.split("-").map(Number);
