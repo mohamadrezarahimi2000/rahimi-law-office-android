@@ -1,79 +1,60 @@
 import React from "react";
 import { ActivityIndicator, ScrollView, Text, TouchableOpacity, View, StyleSheet } from "react-native";
-
-const C = { navy: "#14243A", gold: "#B99A61", bg: "#F4F6F9", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B" };
-const PLANS = [
-  { id: "vakiltime_monthly", title: "اشتراک یک‌ماهه", price: "۸۰٬۰۰۰ تومان", note: "۳۰ روز دسترسی؛ تمدید با خرید مجدد" },
-  { id: "vakiltime_quarterly", title: "اشتراک سه‌ماهه", price: "۱۵۰٬۰۰۰ تومان", note: "۹۰ روز دسترسی؛ تمدید با خرید مجدد", featured: true },
-  { id: "vakiltime_yearly", title: "اشتراک یک‌ساله", price: "۳۹۰٬۰۰۰ تومان", note: "۳۶۵ روز دسترسی؛ تمدید با خرید مجدد" },
-];
-
+const C = { navy: "#14243A", navy2: "#203D5D", gold: "#B99A61", ink: "#182536", muted: "#718096", line: "#E4E9EF", green: "#16845B", red: "#B94C59" };
 export default function SubscriptionScreen({ user, entitlement, loading, busy, error, onRefresh, onBuy, onRestore, onLogout, locked = false }) {
-  const active = entitlement?.active;
-  const unknown = !loading && !entitlement;
-  const planLabel = ({monthly:"اشتراک یک‌ماهه",quarterly:"اشتراک سه‌ماهه",yearly:"اشتراک یک‌ساله"})[entitlement?.plan] || entitlement?.plan || "اشتراک خریداری‌شده";
-  return (
-    <ScrollView contentContainerStyle={styles.wrap}>
-      <View style={styles.hero}>
-        <Text style={styles.kicker}>VAKIL TIME</Text>
-        <Text style={styles.title}>مدیریت اشتراک</Text>
-        <Text style={styles.sub}>حساب: {user?.email || user?.name || "کاربر"}</Text>
-      </View>
-      <View style={styles.status}>
-        {loading ? <ActivityIndicator color={C.navy}/> : <>
-          <Text style={styles.statusTitle}>{unknown ? "وضعیت اشتراک قابل بررسی نیست" : active ? "اشتراک فعال است" : "اشتراک فعال ندارید"}</Text>
-          <Text style={styles.statusText}>{unknown ? "تا زمان دریافت پاسخ معتبر از سرور، وضعیت اشتراک تأییدشده نیست." : entitlement?.entitlement === "trial" ? "پلن رایگان ۳۰روزه؛ فقط یک‌بار برای هر حساب کاربری" : entitlement?.entitlement === "paid" ? planLabel : "برای ادامه استفاده، یکی از پلن‌ها را خریداری کنید."}</Text>
-          {!!entitlement?.expiresAt && <Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
-        </>}
-        <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت</Text></TouchableOpacity>
-        <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خریدهای قبلی کافه‌بازار</Text></TouchableOpacity>
-      </View>
-      <Text style={styles.sectionTitle}>پلن رایگان</Text>
-      <View style={styles.plan}>
-        <Text style={styles.planTitle}>۳۰ روز دسترسی رایگان</Text>
-        <Text style={styles.note}>۳۰ روز از زمان ثبت‌نام؛ فقط یک‌بار برای هر حساب کاربری و یک دستگاه. با تغییر دستگاه یا ایجاد حساب دیگر روی همان دستگاه، دوره رایگان مجدداً فعال نمی‌شود.</Text>
-      </View>
-      <Text style={styles.purchaseNotice}>هر سه پلن پولی از ابتدای استفاده قابل مشاهده‌اند. دوره رایگان ۳۰روزه فقط یک‌بار برای هر حساب کاربری فعال می‌شود و زمان باقی‌مانده پس از ورود مجدد حفظ خواهد شد. پلن یک‌ساله با خرید و تأیید پرداخت، ۳۶۵ روز فعال خواهد شد.</Text>
-      <Text style={styles.sectionTitle}>پلن‌های اشتراک</Text>
-      {PLANS.map(plan => <View key={plan.id} style={[styles.plan, plan.featured && styles.featured]}>
-        <View style={styles.planHeader}><Text style={styles.planTitle}>{plan.title}</Text>{plan.featured && <Text style={styles.recommended}>پیشنهاد ویژه</Text>}</View>
-        <Text style={styles.price}>{plan.price}</Text>
-        <Text style={styles.note}>{plan.note}</Text>
-        <TouchableOpacity disabled={busy || loading || !entitlement || plan.unavailable} onPress={() => onBuy(plan.id)} style={[styles.buy, (busy || loading || !entitlement || plan.unavailable) && { opacity: 0.55 }]}>
-          {busy ? <ActivityIndicator color="#fff"/> : <Text style={styles.buyText}>{"خرید از کافه‌بازار"}</Text>}
-        </TouchableOpacity>
-      </View>)}
-      {!!error && <Text style={styles.error}>{error}</Text>}
-      <Text style={styles.disclaimer}>تأیید پرداخت و فعال‌سازی اشتراک در سرور انجام می‌شود. برای فعال‌سازی خرید، شناسه و قیمت هر محصول باید در پنل کافه‌بازار دقیقاً مطابق همین پلن ثبت شده باشد.</Text>
-      <TouchableOpacity onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>بازگشت به برنامه</Text></TouchableOpacity>
-    </ScrollView>
-  );
+ const active=entitlement?.active===true;
+ const unknown=!loading&&!entitlement;
+ const planLabel=entitlement?.plan==="yearly"?"مجوز یک‌ساله":entitlement?.plan||"مجوز خریداری‌شده";
+ return <ScrollView contentContainerStyle={styles.wrap}>
+  <View style={styles.hero}><Text style={styles.kicker}>VAKIL TIME</Text><Text style={styles.title}>فعال‌سازی وکیل‌تایم</Text><Text style={styles.sub}>حساب: {user?.email||user?.name||"کاربر"}</Text></View>
+  <View style={styles.status}>{loading?<ActivityIndicator color={C.navy}/>:<>
+   <Text style={styles.statusTitle}>{unknown?"وضعیت خرید قابل بررسی نیست":active?"مجوز فعال است":"برای استفاده، خرید را تکمیل کنید"}</Text>
+   <Text style={styles.statusText}>{unknown?"تا دریافت پاسخ معتبر از سرور، دسترسی تأییدشده نیست.":active?planLabel:"پس از تأیید پرداخت کافه‌بازار و سرور، دسترسی یک‌ساله فعال می‌شود."}</Text>
+   {!!entitlement?.expiresAt&&<Text style={styles.statusText}>پایان اعتبار: {new Date(entitlement.expiresAt).toLocaleDateString("fa-IR")}</Text>}
+  </>}
+   <TouchableOpacity onPress={onRefresh} style={styles.refresh}><Text style={styles.refreshText}>بررسی مجدد وضعیت خرید</Text></TouchableOpacity>
+   <TouchableOpacity onPress={onRestore} style={styles.refresh}><Text style={styles.refreshText}>بازیابی خرید قبلی</Text></TouchableOpacity>
+  </View>
+  <View style={styles.product}>
+   <View style={styles.productTop}><Text style={styles.eyebrow}>پرداخت یک‌باره</Text><View style={styles.badge}><Text style={styles.badgeText}>۳۶۵ روز</Text></View></View>
+   <Text style={styles.productTitle}>مجوز استفاده یک‌ساله</Text>
+   <Text style={styles.price}>۳۹۰٬۰۰۰ <Text style={styles.currency}>تومان</Text></Text>
+   <View style={styles.rule}/>
+   <Text style={styles.benefit}>• اعتبار کامل به مدت یک سال از زمان تأیید خرید</Text>
+   <Text style={styles.benefit}>• بدون تمدید خودکار یا برداشت دوره‌ای</Text>
+   <Text style={styles.benefit}>• تمدید صرفاً با خرید مجدد در پایان اعتبار</Text>
+   <TouchableOpacity disabled={busy||loading||active||locked} onPress={()=>onBuy("vakiltime_yearly")} style={[styles.buy,(busy||loading||active||locked)&&{opacity:0.55}]}>
+    {busy?<ActivityIndicator color="#fff"/>:<Text style={styles.buyText}>{active?"مجوز فعال است":locked?"در حال بررسی حساب":"پرداخت ۳۹۰٬۰۰۰ تومان و فعال‌سازی"}</Text>}
+   </TouchableOpacity>
+  </View>
+  {!!error&&<Text style={styles.error}>{error}</Text>}
+  <Text style={styles.disclaimer}>مدت اعتبار از زمان تأیید خرید محاسبه می‌شود. مبلغ نهایی در صفحه پرداخت کافه‌بازار نمایش داده خواهد شد. دسترسی فقط پس از تأیید سرور فعال می‌شود.</Text>
+  <TouchableOpacity onPress={onLogout} style={styles.logout}><Text style={styles.logoutText}>خروج از حساب</Text></TouchableOpacity>
+ </ScrollView>;
 }
-
-const styles = StyleSheet.create({
-  wrap: { padding: 16, paddingBottom: 32 },
-  hero: { backgroundColor: C.navy, borderRadius: 17, padding: 20, marginBottom: 14 },
-  kicker: { color: C.gold, fontSize: 11, fontWeight: "800" },
-  title: { color: "#fff", fontSize: 23, fontWeight: "900", marginTop: 7 },
-  sub: { color: "#DCE4ED", fontSize: 12, marginTop: 8 },
-  status: { backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 15, marginBottom: 18, alignItems: "center" },
-  statusTitle: { color: C.navy, fontSize: 17, fontWeight: "900" },
-  statusText: { color: C.muted, fontSize: 12, marginTop: 6, textAlign: "center" },
-  refresh: { padding: 9, marginTop: 8 },
-  refreshText: { color: C.navy, fontWeight: "800", fontSize: 12 },
-  purchaseNotice: { color: C.navy, backgroundColor: "#E8EEF5", borderRadius: 10, padding: 12, marginBottom: 12, fontSize: 12, lineHeight: 20, textAlign: "right" },
-  sectionTitle: { color: C.navy, fontWeight: "900", fontSize: 17, marginBottom: 10 },
-  plan: { backgroundColor: "#fff", borderWidth: 1, borderColor: C.line, borderRadius: 14, padding: 15, marginBottom: 12 },
-  featured: { borderColor: C.gold, borderWidth: 2 },
-  planHeader: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  planTitle: { color: C.navy, fontSize: 15, fontWeight: "900" },
-  recommended: { color: "#8C6B34", fontSize: 10, fontWeight: "800" },
-  price: { color: C.navy, fontSize: 23, fontWeight: "900", marginTop: 12 },
-  note: { color: C.muted, fontSize: 11, marginTop: 4 },
-  buy: { backgroundColor: C.navy, borderRadius: 9, padding: 12, alignItems: "center", marginTop: 13 },
-  buyText: { color: "#fff", fontWeight: "800", fontSize: 12 },
-  error: { color: "#B54747", textAlign: "center", fontSize: 12, marginVertical: 8 },
-  disclaimer: { color: C.muted, fontSize: 11, lineHeight: 18, textAlign: "center", marginVertical: 14 },
-  logout: { padding: 12, alignItems: "center" },
-  logoutText: { color: "#B54747", fontWeight: "800" },
+const styles=StyleSheet.create({
+ wrap:{padding:18,paddingBottom:36,flexGrow:1,justifyContent:"center"},
+ hero:{backgroundColor:C.navy,borderRadius:22,padding:22,marginBottom:16,borderWidth:1,borderColor:"#315477"},
+ kicker:{color:C.gold,fontSize:11,fontWeight:"900",letterSpacing:2},
+ title:{color:"#fff",fontSize:24,fontWeight:"900",marginTop:9,textAlign:"right"},
+ sub:{color:"#DCE4ED",fontSize:12,marginTop:9,textAlign:"right"},
+ status:{backgroundColor:"#fff",borderWidth:1,borderColor:C.line,borderRadius:17,padding:16,marginBottom:16,alignItems:"center"},
+ statusTitle:{color:C.navy,fontSize:17,fontWeight:"900",textAlign:"center"},
+ statusText:{color:C.muted,fontSize:12,lineHeight:21,marginTop:7,textAlign:"center"},
+ refresh:{padding:9,marginTop:3},refreshText:{color:C.navy2,fontWeight:"800",fontSize:12},
+ product:{backgroundColor:"#fff",borderWidth:1.5,borderColor:C.gold,borderRadius:20,padding:19,elevation:3},
+ productTop:{flexDirection:"row",alignItems:"center",justifyContent:"space-between"},
+ eyebrow:{color:C.muted,fontSize:11,fontWeight:"800"},
+ badge:{backgroundColor:"#E8F4EF",borderRadius:20,paddingHorizontal:11,paddingVertical:5},
+ badgeText:{color:C.green,fontWeight:"900",fontSize:11},
+ productTitle:{color:C.navy,fontSize:19,fontWeight:"900",marginTop:17,textAlign:"right"},
+ price:{color:C.navy,fontSize:30,fontWeight:"900",marginTop:10,textAlign:"right"},
+ currency:{color:C.muted,fontSize:13,fontWeight:"700"},
+ rule:{height:1,backgroundColor:C.line,marginVertical:15},
+ benefit:{color:C.ink,fontSize:12,lineHeight:24,textAlign:"right"},
+ buy:{backgroundColor:C.navy,borderRadius:13,padding:15,alignItems:"center",marginTop:17},
+ buyText:{color:"#fff",fontWeight:"900",fontSize:13},
+ error:{color:C.red,textAlign:"center",fontSize:12,lineHeight:20,marginVertical:12},
+ disclaimer:{color:C.muted,fontSize:11,lineHeight:19,textAlign:"center",marginTop:15},
+ logout:{padding:13,alignItems:"center"},logoutText:{color:C.red,fontWeight:"800"}
 });
