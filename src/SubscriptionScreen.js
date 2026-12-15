@@ -7,6 +7,10 @@ export default function SubscriptionScreen({ user, entitlement, loading, busy, e
  const planLabel=entitlement?.plan==="yearly"?"مجوز یک‌ساله":entitlement?.plan||"مجوز خریداری‌شده";
  return <ScrollView contentContainerStyle={styles.wrap}>
   <View style={styles.hero}><Text style={styles.kicker}>VAKIL TIME</Text><Text style={styles.title}>فعال‌سازی وکیل‌تایم</Text><Text style={styles.sub}>حساب: {user?.email||user?.name||"کاربر"}</Text></View>
+  <View style={styles.notice}>
+   <Text style={styles.noticeTitle}>اشتراک یک‌ساله؛ دسترسی به تمام امکانات</Text>
+   <Text style={styles.noticeText}>با پرداخت هزینه اشتراک یک‌ساله، امکان استفاده از تمام امکانات نرم‌افزار وکیل‌تایم به مدت ۳۶۵ روز از تاریخ فعال‌سازی فراهم می‌شود. این اشتراک دائمی نیست و پس از پایان یک سال، دسترسی به امکانات اشتراکی متوقف خواهد شد. پس از پایان اعتبار، امکان فعال‌سازی مجدد برای یک دوره یک‌ساله با پرداخت هزینه اشتراک وجود دارد.</Text>
+  </View>
   <View style={styles.status}>{loading?<ActivityIndicator color={C.navy}/>:<>
    <Text style={styles.statusTitle}>{unknown?"وضعیت خرید قابل بررسی نیست":active?"مجوز فعال است":"برای استفاده، خرید را تکمیل کنید"}</Text>
    <Text style={styles.statusText}>{unknown?"تا دریافت پاسخ معتبر از سرور، دسترسی تأییدشده نیست.":active?planLabel:"پس از تأیید پرداخت کافه‌بازار و سرور، دسترسی یک‌ساله فعال می‌شود."}</Text>
@@ -38,6 +42,9 @@ const styles=StyleSheet.create({
  kicker:{color:C.gold,fontSize:11,fontWeight:"900",letterSpacing:2},
  title:{color:"#fff",fontSize:24,fontWeight:"900",marginTop:9,textAlign:"right"},
  sub:{color:"#DCE4ED",fontSize:12,marginTop:9,textAlign:"right"},
+ notice:{backgroundColor:"#FFF9ED",borderWidth:1,borderColor:"#E8D6B2",borderRadius:16,padding:15,marginBottom:16},
+ noticeTitle:{color:C.navy,fontSize:15,fontWeight:"900",textAlign:"right",marginBottom:8},
+ noticeText:{color:C.ink,fontSize:12,lineHeight:23,textAlign:"right"},
  status:{backgroundColor:"#fff",borderWidth:1,borderColor:C.line,borderRadius:17,padding:16,marginBottom:16,alignItems:"center"},
  statusTitle:{color:C.navy,fontSize:17,fontWeight:"900",textAlign:"center"},
  statusText:{color:C.muted,fontSize:12,lineHeight:21,marginTop:7,textAlign:"center"},
